@@ -1,0 +1,3 @@
+apply plugin: 'com.android.library'
+android { namespace "id.smksnilaharapan.location"; compileSdk 35; defaultConfig { minSdk 23 } }
+dependencies { implementation project(':capacitor-android') }

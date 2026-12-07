@@ -1,0 +1,27 @@
+// swift-tools-version: 5.9
+import PackageDescription
+
+// Dipakai bila proyek iOS dibuat dengan Swift Package Manager
+// (`npx cap add ios --packagemanager SPM`). Nama paket/produk harus
+// "NilaHarapanLocationIntegrity" agar cocok dengan nama yang ditulis Capacitor CLI.
+let package = Package(
+    name: "NilaHarapanLocationIntegrity",
+    platforms: [.iOS(.v14)],
+    products: [
+        .library(
+            name: "NilaHarapanLocationIntegrity",
+            targets: ["LocationIntegrityPlugin"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", from: "7.0.0")
+    ],
+    targets: [
+        .target(
+            name: "LocationIntegrityPlugin",
+            dependencies: [
+                .product(name: "Capacitor", package: "capacitor-swift-pm"),
+                .product(name: "Cordova", package: "capacitor-swift-pm")
+            ],
+            path: "ios/Sources/LocationIntegrityPlugin")
+    ]
+)

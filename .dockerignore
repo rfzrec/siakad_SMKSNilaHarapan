@@ -1,0 +1,21 @@
+# Konteks build root dipakai infra/docker/node-service.Dockerfile.
+# Yang dibutuhkan image hanya: package.json, yarn.lock, packages/, services/<SERVICE>/, database/.
+# Gateway (infra/gateway) dan liveness (services/liveness-service) memakai konteks build masing-masing.
+node_modules
+**/node_modules
+.env
+.env.*
+.preview
+storage
+backups
+*.log
+.git
+
+apps
+docs
+tests
+tools
+scripts
+infra/gateway
+infra/compreface
+services/liveness-service

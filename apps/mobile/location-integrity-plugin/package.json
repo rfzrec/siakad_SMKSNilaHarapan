@@ -1,0 +1,20 @@
+{
+  "name": "@nila-harapan/location-integrity",
+  "version": "1.0.0",
+  "description": "Plugin Capacitor lokasi native (Android & iOS) dengan indikator lokasi palsu untuk presensi SIAKAD SMKS Nila Harapan.",
+  "license": "UNLICENSED",
+  "author": "SMKS Nila Harapan",
+  "main": "dist/plugin.cjs.js",
+  "types": "dist/definitions.d.ts",
+  "capacitor": {
+    "android": {
+      "src": "android"
+    },
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^7.0.0"
+  }
+}

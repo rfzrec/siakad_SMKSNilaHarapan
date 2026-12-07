@@ -1,0 +1,40 @@
+{
+  "name": "smks-nila-harapan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistem Informasi Sekolah SMKS Nila Harapan — Company Profile, PPDB Online, Portal SIAKAD",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "imports": {
+    "#core/*": "./packages/core/src/*.js",
+    "#domain/*": "./packages/domain/src/*.js"
+  },
+  "scripts": {
+    "start": "node tools/dev-server/server.js",
+    "migrate": "node database/scripts/migrate.js",
+    "seed": "node database/scripts/seed.js",
+    "test": "node --env-file=.env.test --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:unit:docker": "docker compose run --rm --no-deps -T -v ./tests:/app/tests:ro identity-service sh -c \"node --test tests/unit/*.test.js\"",
+    "check:boundaries": "node tools/check-boundaries.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "chart.js": "4",
+    "express": "4",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.1",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "lucide": "0.460.0",
+    "multer": "1.4.5-lts.1",
+    "mysql2": "^3.24.5",
+    "resend": "^6.32.1",
+    "zod": "3"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.1"
+  }
+}

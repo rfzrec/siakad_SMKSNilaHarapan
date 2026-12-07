@@ -1,0 +1,188 @@
+// Sistem gerak (animasi) SIAKAD — revisi Des 2026.
+// Isi: transisi antar-halaman (keluar cepat, masuk halus), bilah progres navigasi, reveal saat digulir,
+// judul yang muncul per kata, penghitung angka, sorotan kursor pada kartu, paralaks halus, penanda bagian
+// aktif (scrollspy), dan transisi tema melingkar. Tanpa pustaka luar; hanya transform/opacity agar ringan.
+// Semua efek dimatikan bila pengguna memilih "kurangi gerakan" (prefers-reduced-motion) di perangkatnya.
+
+const root = document.documentElement;
+const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+export const reduced = () => !!(mq && mq.matches);
+const syncMotionClass = () => root.classList.toggle('motion', !reduced());
+syncMotionClass();
+if (mq) (mq.addEventListener ? mq.addEventListener('change', syncMotionClass) : mq.addListener(syncMotionClass));
+
+// ---------- Bilah progres navigasi (muncul hanya bila memuat > 120 ms) ----------
+let bar = null; let showTimer = 0; let hideTimer = 0;
+function ensureBar() {
+  if (!bar) { bar = document.createElement('div'); bar.className = 'route-progress'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar); }
+  return bar;
+}
+export function progressStart() {
+  const b = ensureBar();
+  clearTimeout(showTimer); clearTimeout(hideTimer);
+  b.classList.remove('is-active', 'is-done');
+  showTimer = setTimeout(() => { b.classList.add('is-active'); }, 120);
+}
+export function progressDone() {
+  const b = ensureBar();
+  clearTimeout(showTimer);
+  if (!b.classList.contains('is-active')) return;
+  b.classList.add('is-done');
+  hideTimer = setTimeout(() => b.classList.remove('is-active', 'is-done'), 420);
+}
+
+// ---------- Transisi halaman ----------
+// Keluar ±140 ms (lebih cepat dari masuk ±420 ms) agar terasa responsif. Status akhir selalu ditetapkan
+// langsung lewat kelas; tidak bergantung pada event animationend untuk kebenaran tampilan.
+const LEAVE_MS = 140;
+export function leave(el) {
+  if (!el || reduced()) return Promise.resolve();
+  el.classList.remove('page-enter');
+  el.classList.add('page-leave');
+  return new Promise((resolve) => setTimeout(resolve, LEAVE_MS));
+}
+export function hold(el) { if (el) el.classList.add('page-pending'); }
+export function enter(el) {
+  if (!el) return;
+  el.classList.remove('page-pending', 'page-leave');
+  if (reduced()) return;
+  el.classList.remove('page-enter');
+  void el.offsetWidth; // mulai ulang animasi
+  el.classList.add('page-enter');
+  setTimeout(() => el.classList.remove('page-enter'), 700);
+}
+
+// ---------- Reveal saat digulir ----------
+let io = null;
+function observer() {
+  if (!io) {
+    io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  }
+  return io;
+}
+const escText = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Judul dipecah per kata (hanya teks polos). Teks utuh tetap terbaca pembaca layar lewat aria-label.
+function splitWords(el) {
+  el.setAttribute('data-split-done', '');
+  if (el.children.length) return;
+  const text = el.textContent.trim().replace(/\s+/g, ' ');
+  if (!text) return;
+  el.setAttribute('aria-label', text);
+  el.innerHTML = text.split(' ').map((w, i) => `<span class="sw" aria-hidden="true"><span style="--i:${i}">${escText(w)}</span></span>`).join(' ');
+}
+export function scan(scope = document) {
+  scope.querySelectorAll('[data-split]:not([data-split-done])').forEach(splitWords);
+  scope.querySelectorAll('[data-stagger]').forEach((p) => {
+    let i = 0;
+    for (const c of p.children) if (c.hasAttribute('data-reveal')) c.style.setProperty('--i', String(i++));
+  });
+  const items = scope.querySelectorAll('[data-reveal]:not(.is-in), [data-split]:not(.is-in)');
+  if (reduced() || !('IntersectionObserver' in window)) items.forEach((el) => el.classList.add('is-in'));
+  else items.forEach((el) => observer().observe(el));
+  scope.querySelectorAll('[data-count]:not([data-count-done])').forEach(countUp);
+  bindParallax(scope);
+  bindSpy(scope);
+}
+
+// ---------- Penghitung angka ----------
+function countUp(el) {
+  el.setAttribute('data-count-done', '');
+  const target = Number(el.dataset.count);
+  if (!Number.isFinite(target)) return;
+  const from = Number(el.dataset.countFrom || 0);
+  const show = (n) => { el.textContent = String(Math.round(n)); };
+  if (reduced() || !('IntersectionObserver' in window)) { show(target); return; }
+  show(from);
+  const ob = new IntersectionObserver(([e]) => {
+    if (!e || !e.isIntersecting) return;
+    ob.disconnect();
+    const t0 = performance.now(); const dur = 1300;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      show(from + (target - from) * (1 - (1 - p) ** 3));
+      if (p < 1 && el.isConnected) requestAnimationFrame(step); else show(target);
+    };
+    requestAnimationFrame(step);
+  }, { threshold: 0.4 });
+  ob.observe(el);
+}
+
+// ---------- Sorotan kursor pada kartu (.spotlight) ----------
+let spotRaf = 0; let spotEv = null;
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType && e.pointerType !== 'mouse') return;
+  spotEv = e;
+  if (spotRaf) return;
+  spotRaf = requestAnimationFrame(() => {
+    spotRaf = 0;
+    const t = spotEv && spotEv.target && spotEv.target.closest ? spotEv.target.closest('.spotlight') : null;
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--mx', `${Math.round(spotEv.clientX - r.left)}px`);
+    t.style.setProperty('--my', `${Math.round(spotEv.clientY - r.top)}px`);
+  });
+}, { passive: true });
+
+// ---------- Paralaks halus (hanya di area hero) ----------
+const parallaxEls = new Set(); let pxRaf = 0;
+function updateParallax() {
+  pxRaf = 0;
+  const y = window.scrollY;
+  for (const el of parallaxEls) {
+    if (!el.isConnected) { parallaxEls.delete(el); continue; }
+    if (y > window.innerHeight * 1.6) continue;
+    el.style.transform = `translate3d(0, ${(y * (Number(el.dataset.parallax) || 0)).toFixed(1)}px, 0)`;
+  }
+}
+function bindParallax(scope) {
+  if (reduced()) return;
+  scope.querySelectorAll('[data-parallax]').forEach((el) => parallaxEls.add(el));
+  if (parallaxEls.size) updateParallax();
+}
+window.addEventListener('scroll', () => { if (parallaxEls.size && !pxRaf) pxRaf = requestAnimationFrame(updateParallax); }, { passive: true });
+
+// ---------- Penanda bagian aktif (scrollspy) untuk navigasi bab di beranda ----------
+function bindSpy(scope) {
+  scope.querySelectorAll('[data-spy]:not([data-spy-done])').forEach((nav) => {
+    nav.setAttribute('data-spy-done', '');
+    if (!('IntersectionObserver' in window)) return;
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+    const ob = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((l) => { l.classList.remove('is-active'); l.removeAttribute('aria-current'); });
+        const a = byId.get(e.target.id);
+        if (a) { a.classList.add('is-active'); a.setAttribute('aria-current', 'true'); }
+      });
+    }, { rootMargin: '-42% 0px -52% 0px' });
+    byId.forEach((_, id) => { const s = document.getElementById(id); if (s) ob.observe(s); });
+    window.addEventListener('app:navigate', () => ob.disconnect(), { once: true });
+    window.addEventListener('popstate', () => ob.disconnect(), { once: true });
+  });
+}
+
+// ---------- Transisi tema melingkar dari tombol tema (View Transitions API) ----------
+export function themeTransition(apply, originEl) {
+  if (reduced() || typeof document.startViewTransition !== 'function') { apply(); return; }
+  const r = originEl ? originEl.getBoundingClientRect() : null;
+  const x = r ? r.left + r.width / 2 : window.innerWidth - 48;
+  const y = r ? r.top + r.height / 2 : 32;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  root.style.setProperty('--vt-x', `${x}px`);
+  root.style.setProperty('--vt-y', `${y}px`);
+  root.style.setProperty('--vt-r', `${Math.ceil(radius)}px`);
+  root.classList.add('theme-vt');
+  try {
+    const vt = document.startViewTransition(() => apply());
+    vt.finished.finally(() => root.classList.remove('theme-vt'));
+  } catch { root.classList.remove('theme-vt'); apply(); }
+}
+
+// Gulir halus ke elemen (instan bila gerakan dikurangi).
+export function scrollToEl(el) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+}

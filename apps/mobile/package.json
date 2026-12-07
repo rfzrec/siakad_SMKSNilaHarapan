@@ -1,0 +1,30 @@
+{
+  "name": "smks-nila-harapan-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync": "npm run build:bridge && cap sync",
+    "sync:android": "npm run build:bridge && cap sync android",
+    "sync:ios": "npm run build:bridge && cap sync ios",
+    "open": "cap open android",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "build:bridge": "esbuild location-integrity-plugin/src/bridge.js --bundle --platform=browser --format=iife --outfile=../web/public/js/location-integrity.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "@nila-harapan/location-integrity": "file:./location-integrity-plugin"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.9.3"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
+  }
+}
