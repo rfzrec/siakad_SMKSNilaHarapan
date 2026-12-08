@@ -1,0 +1,2 @@
+# Skrip yang di-mount ke container Linux harus tetap LF meski core.autocrlf=true.
+infra/compreface/*.sh text eol=lf

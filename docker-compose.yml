@@ -246,6 +246,31 @@ services:
     - postgres-data:/var/lib/postgresql/data
     networks:
     - backend
+  # Melepas lock migrasi Liquibase yang tertinggal kalau compreface-admin
+  # dibunuh di tengah start (mis. WSL/Docker di-restart). Tanpa ini admin gagal
+  # start terus dan UI port 8000 membalas 502. Lock migrasi yang masih berjalan
+  # tidak disentuh; lihat infra/compreface/liquibase-lock-guard.sh.
+  compreface-lock-guard:
+    restart: always
+    image: ${registry}compreface-postgres-db:${POSTGRES_VERSION}
+    container_name: compreface-lock-guard
+    entrypoint:
+    - sh
+    - /liquibase-lock-guard.sh
+    environment:
+    - PGHOST=${postgres_domain}
+    - PGPORT=${postgres_port}
+    - PGUSER=${postgres_username}
+    - PGPASSWORD=${postgres_password}
+    - PGDATABASE=${postgres_db}
+    - PGCONNECT_TIMEOUT=5
+    - LOCK_GUARD_INTERVAL=15
+    volumes:
+    - ./infra/compreface/liquibase-lock-guard.sh:/liquibase-lock-guard.sh:ro
+    depends_on:
+    - compreface-postgres-db
+    networks:
+    - backend
   compreface-admin:
     restart: always
     image: ${registry}compreface-admin:${ADMIN_VERSION}
@@ -265,6 +290,7 @@ services:
     - MAX_REQUEST_SIZE=${max_request_size}B
     depends_on:
     - compreface-postgres-db
+    - compreface-lock-guard
     - compreface-api
     networks:
     - backend

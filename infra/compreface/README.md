@@ -17,4 +17,12 @@ CompreFace 1.2.0 telah dimasukkan sebagai layanan pada `docker-compose.yml` utam
 - Jangan menaruh API key pada frontend, repositori publik, atau file yang dibagikan.
 - Liveness menggunakan service terpisah pada profile `ai`; jalankan dengan profile tersebut agar presensi menggunakan anti-spoofing aktif. Service ini memerlukan image model dan sumber daya CPU/RAM memadai.
 
+## Penjaga lock Liquibase
+
+`compreface-admin` menjalankan migrasi Liquibase setiap kali start dan mengunci tabel `databasechangeloglock` selama migrasi. Image upstream menjalankan Java lewat `sh -c`, sehingga sinyal stop tidak sampai ke Java dan container selalu dibunuh paksa (exit 137). Jika ini terjadi saat admin masih start, misalnya karena WSL/Docker di-restart setelah mengubah CPU/RAM, lock tertinggal. Akibatnya admin gagal start terus-menerus (`Could not acquire change log lock`) dan UI di port `8000` membalas 502 untuk `/admin/*`.
+
+Layanan `compreface-lock-guard` (skrip `liquibase-lock-guard.sh`) memeriksa lock setiap 15 detik dan hanya melepas lock yang basi, yaitu lock yang pemegangnya tidak lagi punya koneksi ke Postgres sejak sebelum lock diambil. Migrasi yang sedang berjalan tidak disentuh. Setiap lock yang dilepas tercatat di `docker logs compreface-lock-guard`.
+
+Layanan baru hanya dibuat oleh `docker compose up -d`; `docker compose start` tidak membuat container baru.
+
 Folder `upstream-1.2.0` tidak dibangun sebagai proyek kedua. Image CompreFace versi 1.2.0 sudah dideklarasikan di Compose utama.
