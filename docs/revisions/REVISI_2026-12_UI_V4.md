@@ -219,5 +219,31 @@ Setiap halaman kini memiliki panduan singkat (fungsi, sumber data, batasan):
   - Entri cache lama di browser yang sudah terlanjur tersimpan akan diganti saat kedaluwarsa atau saat halaman dimuat ulang.
 - **Tahap lanjutan (opsional):** memuat halaman secara dinamis per rute (`import()`) agar satu modul yang gagal hanya memengaruhi halamannya sendiri.
 
+**Gulir halus menu drawer Profil Sekolah & SPMB** (9 Des 2026):
+- **Keluhan:** menggulir daftar menu di drawer terasa patah-patah.
+- **Penyelidikan:**
+  - Gulir drawer sudah dijalankan compositor (GPU): saat thread utama sengaja dibuat sibuk 700 ms, gulir tetap berlanjut sampai akhir. Penyebabnya bukan render yang lambat.
+  - Menghapus blur overlay dan menjeda animasi latar tidak mengubah hasil pengukuran frame. Pengukuran berbasis frame di tab otomatisasi tidak bisa diandalkan: elemen kontrol polos pun tampak tersendat.
+  - Penyebab yang tersisa:
+    - roda mouse di Windows melompat ±100 px per putaran, sedangkan daftarnya pendek (±660 px);
+    - efek hover berganti setiap kali item lewat di bawah kursor;
+    - animasi tak berujung di balik overlay (marquee, titik berdenyut) memaksa blur overlay dihitung ulang setiap frame.
+- **Perbaikan:**
+  - `smoothWheel()` di `apps/web/public/js/motion.js`, dipasang pada `.drawer-body` (`main.js`):
+    - langkah roda mouse dikumpulkan menjadi posisi tujuan lalu didekati secara eksponensial berbasis waktu (τ 110 ms), sehingga gulir meluncur dan melambat di ujung;
+    - trackpad presisi, layar sentuh, Ctrl+roda (zoom), gulir horizontal, dan "kurangi gerakan" dibiarkan native;
+    - seret scrollbar, sentuhan, atau tombol keyboard menghentikan animasi.
+  - Selama digulir, `.is-scrolling` mematikan hover pada item menu.
+  - `overscroll-behavior: contain` agar gulir tidak merambat ke halaman.
+  - Scrollbar tipis tanpa tombol panah (`::-webkit-scrollbar`, cadangan `scrollbar-width: thin`), `scrollbar-gutter: stable`.
+  - Animasi di header, subnav, konten, dan footer dijeda selama drawer terbuka, lalu berjalan lagi setelah ditutup.
+  - Titik "Pendaftaran sedang dibuka" berdenyut dengan transform/opacity (`live-dot-pulse`), bukan box-shadow yang digambar ulang setiap frame.
+- **Verifikasi di Chrome** (roda mouse sungguhan lewat CDP):
+  - 3 putaran roda (300 px) kini bergerak dalam ±20 langkah selama ±0,8 detik dan berhenti tepat di 300 px; sebelumnya melompat per 100 px.
+  - Trackpad, Ctrl+zoom, dan gulir horizontal tidak ditahan.
+  - Hover mati selama digulir lalu aktif kembali.
+  - Drawer Profil Sekolah dan SPMB sama-sama aktif; tidak ada galat konsol.
+  - Tampilan mobile tidak berubah. Lebar jendela otomatisasi tidak bisa diperkecil untuk diuji, tetapi gulir sentuh tetap native.
+
 **Belum diverifikasi langsung:**
 - pemindaian wajah dengan kamera sungguhan (perlu dilakukan pengguna di perangkat dengan kamera).

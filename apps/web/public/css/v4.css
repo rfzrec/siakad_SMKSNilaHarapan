@@ -158,8 +158,24 @@ table.data td.mono, table.data .mono { font-family: var(--mono); font-size: .86e
 .menu-empty { padding: 16px 10px; }
 .drawer-status { margin: 6px 4px 4px; border-radius: 14px; }
 .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; margin-right: 8px; vertical-align: 1px; }
-.live-dot.is-on { background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: v3-ping 2s infinite; }
+.live-dot.is-on { position: relative; background: #34d399; }
+/* Denyut memakai transform/opacity (dikerjakan GPU), bukan box-shadow yang digambar ulang setiap frame di dalam area gulir. */
+.live-dot.is-on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #34d399; animation: live-dot-pulse 2s cubic-bezier(.2,.6,.3,1) infinite; }
+@keyframes live-dot-pulse { 0% { transform: scale(1); opacity: .6; } 80%, 100% { transform: scale(3.2); opacity: 0; } }
 body.drawer-open { overflow: hidden; }
+/* Gulir menu drawer: tidak merambat ke halaman, scrollbar tipis tanpa tombol panah, efek hover dimatikan selama
+   digulir (lihat smoothWheel di motion.js). */
+.drawer-body { overscroll-behavior: contain; scrollbar-gutter: stable; }
+.drawer-body::-webkit-scrollbar { width: 8px; }
+.drawer-body::-webkit-scrollbar-track { background: transparent; }
+.drawer-body::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 8px; background: color-mix(in srgb, var(--subtle) 40%, transparent) content-box; }
+.drawer-body::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--subtle) 70%, transparent); }
+.drawer-body::-webkit-scrollbar-button { display: none; height: 0; }
+@supports not selector(::-webkit-scrollbar) { .drawer-body { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--subtle) 45%, transparent) transparent; } }
+.drawer-body.is-scrolling .menu-link { pointer-events: none; }
+/* Animasi di balik overlay (marquee, titik berdenyut, reveal) dijeda selama drawer terbuka: tidak terlihat,
+   tetapi tetap memaksa blur overlay dihitung ulang setiap frame dan merebut jatah GPU dari gulir menu. */
+body.drawer-open :is(#site-header, #subnav, #main, #site-footer) * { animation-play-state: paused !important; }
 @media (max-width: 560px) { .drawer { width: 100vw; border-radius: 0; } }
 
 /* ---------- 5. Hero Profil Sekolah: paralaks halus tanpa perubahan ukuran gambar ----------
@@ -591,7 +607,7 @@ dialog.modal.modal-camera { width: min(520px, 96vw); }
 
 /* ---------- 14. Kurangi gerakan ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cam-stage.is-verifying .cam-scan, .cam-stage.is-verifying .cam-oval::before, .live-dot.is-on { animation: none !important; }
+  .cam-stage.is-verifying .cam-scan, .cam-stage.is-verifying .cam-oval::before, .live-dot.is-on::after { animation: none !important; opacity: 0; }
   .rs-day, .rs-block, .mini-stat, .meter > span, .donut svg circle { transition: none !important; }
 }
 

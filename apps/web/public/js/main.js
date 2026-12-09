@@ -276,6 +276,7 @@ async function renderDrawerContent(area, path) {
     <div class="drawer-body">${area === 'ppdb' ? '<div class="drawer-status" data-testid="ppdb-drawer-status"><strong>Memuat status pendaftaran…</strong></div>' : ''}${groups}<p class="subtle menu-empty" hidden>Menu tidak ditemukan.</p></div>
     <div class="drawer-foot">${foot}</div>`;
   $('#drawer-close').onclick = () => closeDrawer();
+  motion.smoothWheel(drawer.querySelector('.drawer-body'));
   $$('a', drawer).forEach((a) => a.addEventListener('click', () => { if (drawer.classList.contains('open')) closeDrawer(true); }));
   $('#drawer-q').oninput = (e) => {
     const q = e.target.value.trim().toLowerCase(); let shown = 0;

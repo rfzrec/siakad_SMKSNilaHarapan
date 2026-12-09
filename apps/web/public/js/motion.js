@@ -152,6 +152,46 @@ function bindParallax(scope) {
 }
 window.addEventListener('scroll', () => { if (parallaxEls.size && !pxRaf) pxRaf = requestAnimationFrame(updateParallax); }, { passive: true });
 
+// ---------- Gulir halus area menu (drawer) ----------
+// Roda mouse di Windows melompat ±100 px per putaran, sehingga daftar menu yang pendek terasa "patah-patah".
+// Untuk roda mouse, jarak gulir dikumpulkan sebagai posisi tujuan lalu didekati secara eksponensial per frame
+// (berbasis waktu, sama halusnya di layar 60 Hz maupun 144 Hz). Trackpad presisi dan layar sentuh sudah halus
+// dan berinersia, jadi dibiarkan native; begitu pula Ctrl+roda (zoom) dan pilihan "kurangi gerakan".
+// Selama digulir, kelas .is-scrolling mematikan efek hover agar item tidak berganti warna saat lewat di bawah kursor.
+export function smoothWheel(el, { tau = 110 } = {}) {
+  if (!el || el.dataset.smoothWheel) return;
+  el.dataset.smoothWheel = '1';
+  let pos = 0; let target = 0; let raf = 0; let last = 0; let idle = 0;
+  const max = () => Math.max(0, el.scrollHeight - el.clientHeight);
+  const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; pos = target = el.scrollTop; };
+  const tick = (now) => {
+    const dt = Math.min(64, Math.max(1, now - last)); last = now;
+    pos += (target - pos) * (1 - Math.exp(-dt / tau));
+    if (Math.abs(target - pos) < 0.5) { el.scrollTop = target; raf = 0; return; }
+    el.scrollTop = pos;
+    raf = requestAnimationFrame(tick);
+  };
+  el.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || reduced()) return;
+    const m = max(); if (!m) return;
+    const dy = e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    // Trackpad mengirim delta kecil beruntun; roda mouse mengirim langkah besar (>= 50 px) atau satuan baris/halaman.
+    const wheelLike = e.deltaMode !== 0 || Math.abs(dy) >= 50;
+    if (!raf && (!wheelLike || Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
+    e.preventDefault();
+    if (!raf) { pos = target = el.scrollTop; last = performance.now() - 16; }
+    target = Math.max(0, Math.min(m, target + dy));
+    if (!raf && target !== pos) raf = requestAnimationFrame(tick);
+  }, { passive: false });
+  el.addEventListener('scroll', () => {
+    if (!raf) pos = target = el.scrollTop;
+    el.classList.add('is-scrolling');
+    clearTimeout(idle); idle = setTimeout(() => el.classList.remove('is-scrolling'), 160);
+  }, { passive: true });
+  // Seret scrollbar, sentuh, atau tombol keyboard mengambil alih: hentikan animasi agar tidak saling tarik.
+  ['pointerdown', 'touchstart', 'keydown'].forEach((type) => el.addEventListener(type, () => { if (raf) stop(); }, { passive: true }));
+}
+
 // ---------- Penanda bagian aktif (scrollspy) untuk navigasi bab di beranda ----------
 function bindSpy(scope) {
   scope.querySelectorAll('[data-spy]:not([data-spy-done])').forEach((nav) => {
