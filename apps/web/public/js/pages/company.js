@@ -14,7 +14,7 @@ const COLL = {
 };
 const ADDRESS = 'Jl. Binjai Km 11,2, Mulyorejo, Sunggal, Deli Serdang, Sumatera Utara';
 
-const pageHead = (title, crumb, lead) => `<section class="page-head company-page-head"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Company Profile</a><span aria-hidden="true">/</span><span>${esc(crumb)}</span></nav><h1 data-testid="page-title" data-split>${esc(title)}</h1>${lead ? `<p class="muted prose" data-reveal>${esc(lead)}</p>` : ''}</div></section>`;
+const pageHead = (title, crumb, lead) => `<section class="page-head company-page-head"><div class="container"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Profil Sekolah</a><span aria-hidden="true">/</span><span>${esc(crumb)}</span></nav><h1 data-testid="page-title" data-split>${esc(title)}</h1>${lead ? `<p class="muted prose" data-reveal>${esc(lead)}</p>` : ''}</div></section>`;
 const placeholderNote = `<div class="placeholder-note mb" data-testid="placeholder-note">${icon('info')}<span>Sebagian informasi resmi belum dilengkapi. Konten akan diperbarui oleh pihak sekolah melalui CMS.</span></div>`;
 
 const profile = async () => (await api('/public/profile')).data;
@@ -33,7 +33,7 @@ function card(c, item) {
     <h3>${esc(item.title)}</h3>${item.staff_role ? `<p class="subtle">${esc(({principal:'Kepala Sekolah',teacher:'Guru',staff:'Staf',organization:'Struktur Organisasi'})[item.staff_role] || item.staff_role)}</p>` : ''}${item.starts_at ? `<p class="subtle">${fmtDate(item.starts_at)}${item.location ? ` · ${esc(item.location)}` : ''}</p>` : ''}<p class="muted">${esc(item.summary || '')}</p></a>`;
 }
 
-// ===== Beranda Company Profile =====
+// ===== Beranda Profil Sekolah =====
 // Arah visual: diadaptasi dari landing page sinematik "Kage" (hero gelap berlapis foto, judul besar,
 // kata raksasa di dasar hero, navigasi bab bernomor, baris statistik bergaris tipis, kartu bab, galeri
 // bento) namun memakai palet sekolah (biru tua + emas) dan tetap mengikuti tema terang/gelap.
@@ -110,7 +110,7 @@ export async function home(main) {
     <div class="kg-hero-grid" aria-hidden="true"></div>
     <div class="container kg-hero-inner">
       <div class="kg-hero-copy">
-        <p class="kg-eyebrow" data-reveal><span class="kg-dot" aria-hidden="true"></span>00 — Beranda Sekolah · Sejak ${estYear}</p>
+        <p class="kg-eyebrow" data-reveal><span class="kg-dot" aria-hidden="true"></span>Beranda Sekolah · Sejak ${estYear}</p>
         <h1 id="home-hero-title" class="kg-hero-title" data-testid="home-hero-title" data-split>${esc(hero.title || schoolName)}</h1>
         <p class="kg-hero-lead" data-reveal style="--d:4">${esc(lead)}</p>
         <div class="kg-hero-actions" data-reveal style="--d:5">

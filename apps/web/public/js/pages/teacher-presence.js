@@ -105,70 +105,162 @@ const stampTime = (date = new Date()) => {
   return `${f.format(date).replace(/\./g, ':')} WIB`;
 };
 
-// Modal kamera bersama: mode "daily" (verifikasi wajah) atau "activity" (foto kegiatan bercap).
-function cameraModal({ title, intro, facing = 'user', allowSwitch = true, mode, onCapture }) {
-  const dlg = openModal(title, `<div class="cam">
+// Modal kamera bersama.
+// - mode "daily": verifikasi wajah (pendaftaran / presensi masuk-keluar). Setelah foto diambil, frame terakhir
+//   dibekukan sebagai pratinjau selama server memeriksa lokasi, liveness, dan kecocokan wajah, sehingga layar
+//   tidak pernah kosong. Bila gagal, tombol "Ambil ulang" menyalakan kamera kembali.
+// - mode "activity": foto kegiatan bercap tanggal, jam, dan lokasi.
+// onCapture menerima { canvas, facing, status, dlg, ui }. ui: status(), step(), stage(), badge(), fail(), success().
+const STEP_ICON = { pending: 'circle-dashed', active: 'loader-circle', done: 'circle-check', fail: 'circle-x' };
+const FACE_TIPS = [['sun', 'Cahaya cukup'], ['glasses', 'Tanpa masker'], ['user-round', 'Satu wajah'], ['smartphone', 'Sejajar mata']];
+function cameraModal({ title, intro, facing = 'user', allowSwitch = true, mode, steps = [], onCapture }) {
+  const face = mode === 'daily';
+  const dlg = openModal(title, `<div class="cam ${face ? 'cam-face' : ''}">
       <p class="subtle cam-intro">${intro}</p>
-      <div class="cam-stage ${mode === 'daily' ? 'is-face' : ''}"><video class="cam-video" playsinline muted autoplay></video><canvas class="cam-preview" hidden></canvas>
-        ${mode === 'daily' ? '<div class="cam-oval" aria-hidden="true"></div>' : ''}
-        <div class="cam-chip" data-cam-facing>${icon('camera')} Kamera</div></div>
+      ${steps.length ? `<ol class="cam-steps" aria-label="Tahapan verifikasi">${steps.map((s, i) => `<li data-cam-step="${i}" data-label="${esc(s)}">${icon(STEP_ICON.pending)}<span>${esc(s)}</span></li>`).join('')}</ol>` : ''}
+      <div class="cam-stage ${face ? 'is-face' : ''}">
+        <video class="cam-video" playsinline muted autoplay></video><canvas class="cam-preview" hidden></canvas>
+        ${face ? '<div class="cam-oval" aria-hidden="true"></div><div class="cam-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="cam-scan" aria-hidden="true"></div>' : ''}
+        <div class="cam-flash" aria-hidden="true"></div>
+        <div class="cam-chip" data-cam-facing>${icon('camera')} Kamera</div>
+        <div class="cam-badge" data-cam-badge aria-hidden="true"></div>
+      </div>
       <p class="cam-status" role="status" aria-live="polite">Menyiapkan kamera…</p>
+      ${face ? `<div class="cam-tips">${FACE_TIPS.map(([ic, t]) => `<span>${icon(ic)}${t}</span>`).join('')}</div>` : ''}
       <div class="cam-actions">
         <button type="button" class="btn btn-outline" data-cam-switch hidden>${icon('switch-camera')} Tukar kamera</button>
         <button type="button" class="btn btn-outline" data-cam-retake hidden>${icon('rotate-ccw')} Ambil ulang</button>
-        <button type="button" class="btn btn-primary" data-cam-shoot disabled>${icon('aperture')} ${mode === 'daily' ? 'Ambil foto & verifikasi' : 'Ambil foto'}</button>
+        <button type="button" class="btn btn-primary" data-cam-shoot disabled>${icon(face ? 'scan-face' : 'aperture')} ${face ? 'Ambil foto & verifikasi' : 'Ambil foto'}</button>
         <button type="button" class="btn btn-primary" data-cam-send hidden>${icon('send')} Kirim foto</button>
       </div></div>`, 'camera-modal');
   dlg.classList.add('modal-camera');
-  const video = $('.cam-video', dlg), preview = $('.cam-preview', dlg), status = $('.cam-status', dlg);
+  const video = $('.cam-video', dlg), preview = $('.cam-preview', dlg), status = $('.cam-status', dlg), stage = $('.cam-stage', dlg), badgeEl = $('[data-cam-badge]', dlg), flash = $('.cam-flash', dlg);
   const btnShoot = $('[data-cam-shoot]', dlg), btnSwitch = $('[data-cam-switch]', dlg), btnRetake = $('[data-cam-retake]', dlg), btnSend = $('[data-cam-send]', dlg);
-  let current = facing; let captured = null;
-  const setFacing = (f) => { current = f; video.classList.toggle('is-mirrored', f === 'user'); $('[data-cam-facing]', dlg).innerHTML = `${icon('camera')} ${f === 'environment' ? 'Kamera belakang' : 'Kamera depan'}`; icons(); };
+  let current = facing; let captured = null; let busy = false;
+
+  let badgeKey = '';
+  const ui = {
+    status(text, tone = '') { status.textContent = text; status.classList.toggle('is-error', tone === 'error'); status.classList.toggle('is-ok', tone === 'ok'); },
+    step(i, st) {
+      const li = $(`[data-cam-step="${i}"]`, dlg); if (!li) return;
+      li.className = st === 'pending' ? '' : `is-${st}`;
+      li.innerHTML = `${icon(STEP_ICON[st] || STEP_ICON.pending)}<span>${esc(li.dataset.label)}</span>`; icons();
+    },
+    stage(st) { stage.classList.remove('is-verifying', 'is-success', 'is-error'); if (st) stage.classList.add(`is-${st}`); },
+    badge(ic, text) {
+      const key = ic ? `${ic}|${text}` : '';
+      if (key === badgeKey) return; badgeKey = key;
+      badgeEl.innerHTML = ic ? `${icon(ic)}${esc(text)}` : ''; if (ic) icons();
+    },
+    fail(message, stepIndex) {
+      if (stepIndex != null) ui.step(stepIndex, 'fail');
+      ui.stage('error'); ui.badge('circle-x', 'Belum berhasil'); ui.status(message, 'error'); toast(message, 'error');
+      btnRetake.hidden = false; btnShoot.hidden = true; busy = false;
+    },
+    success(text) { ui.stage('success'); ui.badge('badge-check', text); ui.status(text, 'ok'); },
+  };
+
+  // Panduan langsung: kecerahan dihitung dari frame kamera; FaceDetector (bila browser mendukung) memeriksa jumlah
+  // dan ukuran wajah. Hanya saran, keputusan tetap di server (liveness + CompreFace).
+  const probe = document.createElement('canvas'); probe.width = 48; probe.height = 48;
+  const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+  let detector = null;
+  if (face && 'FaceDetector' in window) { try { detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 }); } catch { detector = null; } }
+  let monitor = 0; let probing = false;
+  const stopMonitor = () => { clearInterval(monitor); monitor = 0; stage.classList.remove('is-ready'); };
+  const startMonitor = () => {
+    stopMonitor(); if (!face) return;
+    monitor = setInterval(async () => {
+      if (probing || busy || video.hidden || !video.videoWidth) return;
+      probing = true;
+      try {
+        const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh);
+        probeCtx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 48, 48);
+        const px = probeCtx.getImageData(0, 0, 48, 48).data; let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+        const lum = sum / (px.length / 4);
+        let hint = null;
+        if (lum < 50) hint = ['sun-dim', 'Terlalu gelap, cari cahaya'];
+        else if (lum > 220) hint = ['sun', 'Terlalu terang atau silau'];
+        if (!hint && detector) {
+          const faces = await detector.detect(video);
+          if (!faces.length) hint = ['scan-face', 'Wajah belum terdeteksi'];
+          else if (faces.length > 1) hint = ['users', 'Pastikan hanya satu wajah'];
+          else if (faces[0].boundingBox.width / vw < 0.16) hint = ['zoom-in', 'Dekatkan wajah ke kamera'];
+        }
+        if (busy) return;
+        stage.classList.toggle('is-ready', !hint);
+        if (hint) ui.badge(...hint); else ui.badge('badge-check', detector ? 'Wajah siap dipindai' : 'Pencahayaan baik');
+      } catch { /* frame belum siap */ } finally { probing = false; }
+    }, 450);
+  };
+
+  const setFacing = (f) => {
+    current = f; video.classList.toggle('is-mirrored', f === 'user');
+    $('[data-cam-facing]', dlg).innerHTML = `${icon('camera')} ${f === 'environment' ? 'Kamera belakang' : 'Kamera depan'}`; icons();
+  };
   const start = async () => {
     try {
-      status.textContent = 'Meminta izin kamera…'; btnShoot.disabled = true;
+      ui.status('Meminta izin kamera…'); btnShoot.disabled = true;
       setFacing(await openCamera(video, current));
-      status.textContent = mode === 'daily' ? 'Posisikan wajah di dalam bingkai dengan pencahayaan cukup.' : 'Arahkan kamera lalu ambil foto. Foto galeri tidak dapat digunakan.';
+      ui.status(face ? 'Posisikan wajah di dalam oval, lalu tekan verifikasi.' : 'Arahkan kamera lalu ambil foto. Foto galeri tidak dapat digunakan.');
       btnShoot.disabled = false;
+      startMonitor();
       if (allowSwitch && (await countCameras()) > 1) btnSwitch.hidden = false;
-    } catch (err) { status.textContent = err.message; toast(err.message, 'error'); }
+    } catch (err) { ui.status(err.message, 'error'); ui.badge('camera-off', 'Kamera tidak aktif'); toast(err.message, 'error'); }
+  };
+  // Bekukan frame: tampilkan hasil jepretan pada kanvas pratinjau (dicerminkan sama seperti video) lalu matikan kamera.
+  const freeze = (canvas) => {
+    preview.width = canvas.width; preview.height = canvas.height; preview.getContext('2d').drawImage(canvas, 0, 0);
+    preview.classList.toggle('is-mirrored', current === 'user');
+    preview.hidden = false; video.hidden = true; stopMonitor(); stopStream(video);
+    flash.classList.remove('is-on'); void flash.offsetWidth; flash.classList.add('is-on');
+  };
+  const showLive = () => {
+    captured = null; busy = false; preview.hidden = true; video.hidden = false;
+    btnShoot.hidden = false; btnRetake.hidden = true; btnSend.hidden = true; btnSwitch.hidden = true;
+    steps.forEach((_, i) => ui.step(i, 'pending')); ui.stage(''); ui.badge('', '');
   };
   btnSwitch.onclick = () => { current = current === 'user' ? 'environment' : 'user'; start(); };
   // start() menampilkan kembali tombol tukar kamera bila perangkat memiliki lebih dari satu kamera.
-  const showLive = () => { captured = null; preview.hidden = true; video.hidden = false; btnShoot.hidden = false; btnRetake.hidden = true; btnSend.hidden = true; btnSwitch.hidden = true; };
   btnRetake.onclick = () => { showLive(); start(); };
   btnShoot.onclick = () => withLoading(btnShoot, async () => {
+    let canvas;
+    try { canvas = drawFrame(video); } catch (err) { ui.status(err.message, 'error'); return; }
+    if (face) {
+      busy = true; freeze(canvas);
+      btnShoot.hidden = true; btnSwitch.hidden = true;
+      ui.stage('verifying'); ui.badge('loader-circle', 'Memverifikasi…');
+      try { await onCapture({ canvas, facing: current, status, dlg, ui }); }
+      catch (err) { ui.fail(err.message); }
+      return;
+    }
     try {
-      const canvas = drawFrame(video);
-      if (mode === 'daily') {
-        stopStream(video);
-        await onCapture({ canvas, facing: current, status, dlg });
-        return;
-      }
       // Mode foto kegiatan: ambil lokasi lalu tampilkan pratinjau bercap sebelum dikirim.
-      status.textContent = 'Mengambil lokasi untuk cap foto…';
+      ui.status('Mengambil lokasi untuk cap foto…');
       let loc = null; let locError = '';
       try { loc = await getLocation(); } catch (err) { locError = err.message; }
       const capturedAt = new Date();
       captured = { canvas, loc, locError, capturedAt, facing: current };
       captured.lines = await onCapture({ ...captured, preview: true });
       stampCanvas(canvas, captured.lines);
-      preview.width = canvas.width; preview.height = canvas.height; preview.getContext('2d').drawImage(canvas, 0, 0);
-      stopStream(video); video.hidden = true; preview.hidden = false;
+      freeze(canvas); preview.classList.remove('is-mirrored');
       btnShoot.hidden = true; btnSwitch.hidden = true; btnRetake.hidden = false; btnSend.hidden = false;
-      status.textContent = locError ? `Lokasi tidak diperoleh (${locError}). Foto tetap dapat dikirim dan akan ditandai untuk diperiksa Operator.` : 'Periksa cap waktu dan lokasi pada foto, lalu kirim.';
-    } catch (err) { status.textContent = err.message; toast(err.message, 'error'); }
+      ui.status(locError ? `Lokasi tidak diperoleh (${locError}). Foto tetap dapat dikirim dan akan ditandai untuk diperiksa Operator.` : 'Periksa cap waktu dan lokasi pada foto, lalu kirim.', locError ? 'error' : '');
+    } catch (err) { ui.status(err.message, 'error'); toast(err.message, 'error'); }
   });
   btnSend.onclick = () => withLoading(btnSend, async () => {
     if (!captured) return;
-    try { await onCapture({ ...captured, preview: false, status, dlg }); } catch (err) { status.textContent = err.message; toast(err.message, 'error'); }
+    try { await onCapture({ ...captured, preview: false, status, dlg, ui }); } catch (err) { ui.status(err.message, 'error'); toast(err.message, 'error'); }
   });
   // #modal dipakai bersama semua dialog; lepaskan kelas khusus kamera saat ditutup.
-  dlg.addEventListener('close', () => { stopStream(video); dlg.classList.remove('modal-camera'); }, { once: true });
-  window.addEventListener('app:navigate', () => { stopStream(video); if (dlg.open) dlg.close(); }, { once: true });
+  dlg.addEventListener('close', () => { stopMonitor(); stopStream(video); dlg.classList.remove('modal-camera'); }, { once: true });
+  window.addEventListener('app:navigate', () => { stopMonitor(); stopStream(video); if (dlg.open) dlg.close(); }, { once: true });
   start();
   return dlg;
 }
+// Tahap mana yang gagal, berdasarkan kode galat server (lokasi diperiksa sebelum liveness dan wajah).
+const failedStep = (err) => (/^(LOCATION|SCHOOL_GEOFENCE)/.test(err?.code || '') ? 0 : 1);
 
 // ---------------------------------------------------------------------
 // GURU · Halaman presensi
@@ -224,12 +316,16 @@ export async function teacherPresencePage(el) {
   // Pendaftaran wajah.
   $('#start-face-enroll', el)?.addEventListener('click', () => {
     if (!$('#face-consent', el).checked) { toast('Persetujuan biometrik wajib diberikan.', 'error'); return; }
-    cameraModal({ title: 'Pendaftaran wajah', intro: 'Gunakan wajah langsung, tanpa masker atau kacamata gelap.', facing: 'user', allowSwitch: false, mode: 'daily', onCapture: async ({ canvas, status, dlg }) => {
-      status.textContent = 'Memeriksa keaslian wajah dan mendaftarkan template…';
-      const form = new FormData(); form.append('file', await toBlob(canvas), 'face-enrollment.jpg'); form.append('biometric_consent', 'true');
-      try { const r = await api('/teacher-attendance/face-enrollment', { method: 'POST', form }); toast(r.message); dlg.close(); teacherPresencePage(el); }
-      catch (err) { status.textContent = `Pendaftaran gagal: ${err.message}`; toast(err.message, 'error'); }
-    } });
+    cameraModal({ title: 'Pendaftaran wajah', intro: 'Foto diperiksa anti-spoofing (liveness) lalu disimpan sebagai template wajah di CompreFace. Gunakan wajah langsung.', facing: 'user', allowSwitch: false, mode: 'daily',
+      steps: ['Foto wajah', 'Liveness', 'Simpan template'], onCapture: async ({ canvas, ui, dlg }) => {
+        ui.step(0, 'done'); ui.step(1, 'active'); ui.status('Memeriksa keaslian wajah (anti-spoofing)…');
+        const form = new FormData(); form.append('file', await toBlob(canvas), 'face-enrollment.jpg'); form.append('biometric_consent', 'true');
+        try {
+          const r = await api('/teacher-attendance/face-enrollment', { method: 'POST', form });
+          ui.step(1, 'done'); ui.step(2, 'done'); ui.success('Wajah terdaftar'); toast(r.message);
+          setTimeout(() => { if (dlg.open) dlg.close(); teacherPresencePage(el); }, 900);
+        } catch (err) { ui.fail(`Pendaftaran gagal: ${err.message}`, /^(COMPREFACE|FACE_ENROLLMENT)/.test(err.code || '') ? 2 : 1); }
+      } });
   });
 
   $('#revoke-own-face', el)?.addEventListener('click', async (e) => {
@@ -246,17 +342,23 @@ export async function teacherPresencePage(el) {
       const ok = await confirmDialog({ title: 'Presensi keluar sekarang?', message: `${missingPhotos.length} pertemuan belum memiliki foto kegiatan lengkap (${missingPhotos.map((s) => `${hm(s.starts_at)} ${s.subject_name}`).join(', ')}). Setelah presensi keluar, foto kegiatan hari ini terkunci dan pertemuan tanpa foto tidak dihitung honor.`, confirmText: 'Tetap presensi keluar', danger: true });
       if (!ok) return;
     }
-    cameraModal({ title: type === 'check-in' ? 'Presensi masuk' : 'Presensi keluar', intro: 'Sistem memeriksa liveness, kecocokan wajah, dan lokasi Anda terhadap area sekolah. Hasil yang lolos langsung tercatat tanpa menunggu Operator.', facing: 'user', allowSwitch: false, mode: 'daily', onCapture: async ({ canvas, status, dlg }) => {
-      try {
-        status.textContent = 'Tahap 1/3 · Memeriksa GPS dan integritas lokasi…';
-        const loc = await getLocation();
-        status.textContent = 'Tahap 2/3 · Memeriksa liveness dan kecocokan wajah…';
+    cameraModal({ title: type === 'check-in' ? 'Presensi masuk' : 'Presensi keluar', intro: 'Lokasi, liveness (anti-spoofing), dan kecocokan wajah diperiksa otomatis. Hasil yang lolos langsung tercatat.', facing: 'user', allowSwitch: false, mode: 'daily',
+      steps: ['Lokasi & GPS', 'Liveness & wajah', 'Tercatat'], onCapture: async ({ canvas, ui, dlg }) => {
+        ui.step(0, 'active'); ui.status('Memeriksa GPS dan integritas lokasi…');
+        let loc;
+        try { loc = await getLocation(); } catch (err) { ui.fail(`Lokasi belum diperoleh: ${err.message}`, 0); return; }
+        ui.step(0, 'done'); ui.step(1, 'active'); ui.status(`Lokasi diperoleh (akurasi ±${Math.round(Number(loc.accuracy_m))} m). Memeriksa liveness dan kecocokan wajah…`);
         const form = new FormData(); form.append('file', await toBlob(canvas), `${type}.jpg`); appendLocation(form, loc);
-        status.textContent = 'Tahap 3/3 · Menyimpan presensi…';
-        const r = await api(`/teacher-attendance/daily/${type}`, { method: 'POST', form });
-        toast(r.message); dlg.close(); teacherPresencePage(el);
-      } catch (err) { status.textContent = `Belum berhasil: ${err.message}`; toast(err.message, 'error'); $('[data-cam-retake]', dlg).hidden = false; }
-    } });
+        try {
+          const r = await api(`/teacher-attendance/daily/${type}`, { method: 'POST', form });
+          ui.step(1, 'done'); ui.step(2, 'done'); ui.success(type === 'check-in' ? 'Presensi masuk tercatat' : 'Presensi keluar tercatat'); toast(r.message);
+          setTimeout(() => { if (dlg.open) dlg.close(); teacherPresencePage(el); }, 900);
+        } catch (err) {
+          const at = failedStep(err);
+          if (at === 0) ui.step(1, 'pending');
+          ui.fail(`Belum berhasil: ${err.message}`, at);
+        }
+      } });
   }; });
 
   // Foto kegiatan per pertemuan.

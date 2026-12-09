@@ -86,7 +86,7 @@ export async function requirements(el) {
   el.innerHTML = `${dashHead('Persyaratan Dokumen', 'Perubahan persyaratan tidak mengubah dokumen yang sudah diunggah.', `<button class="btn btn-primary" id="new-req" data-testid="requirement-create-btn">${icon('plus')} Persyaratan Baru</button>`)}
     <div class="table-wrap"><table class="data" data-testid="requirements-table"><thead><tr><th>Dokumen</th><th>Tahap</th><th>Jalur</th><th>Wajib</th><th>Format</th><th>Aktif</th><th></th></tr></thead><tbody>
     ${rows.length ? rows.map((r) => `<tr><td><strong>${esc(r.name)}</strong></td><td>${r.stage === 'application' ? 'Pendaftaran' : 'Daftar ulang'}</td><td>${esc(r.path_name || 'Semua')}</td><td>${yesNo(r.is_required)}</td><td class="mono">${esc(r.allowed_types)} · ${r.max_size_kb}KB</td><td>${badge('active', Number(r.is_active))}</td>
-      <td><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="requirement-edit-${r.id}">${icon('pencil')}</button></td></tr>`).join('') : `<tr><td colspan="7">${empty('Belum ada persyaratan.')}</td></tr>`}</tbody></table></div>`;
+      <td><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="requirement-edit-${r.id}" aria-label="Ubah persyaratan" title="Ubah">${icon('pencil')}</button></td></tr>`).join('') : `<tr><td colspan="7">${empty('Belum ada persyaratan.')}</td></tr>`}</tbody></table></div>`;
   const save = (id) => async (v) => { toast((await api(`/admissions/requirements${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: { ...v, period_id: Number(v.period_id), path_id: v.path_id ? Number(v.path_id) : null, max_size_kb: Number(v.max_size_kb) } })).message); rerender(); };
   $('#new-req', el).onclick = () => formDialog({ title: 'Persyaratan baru', fields: rf, onSubmit: save(null) });
   $$('[data-edit]', el).forEach((b) => { b.onclick = () => { const r = rows.find((x) => String(x.id) === b.dataset.edit); formDialog({ title: 'Ubah persyaratan', fields: rf, values: { ...r, allowed_types: r.allowed_types.split(','), is_required: Number(r.is_required), is_active: Number(r.is_active) }, onSubmit: save(r.id) }); }; });
@@ -155,7 +155,7 @@ async function collectionManager(root, coll) {
   const t = dataTable({ el: root.querySelector('[data-tbl]'), endpoint: `/cms/${coll}`, testid: `cms-${coll}-table`, filters: [{ name: 'status', label: 'Status', options: options('content') }],
     columns: [{ label: 'Judul', render: (r) => `<strong>${esc(r.title)}</strong><div class="subtle mono">/${esc(r.slug)}</div>` }, { label: 'Status', render: (r) => badge('content', r.status) },
       { label: 'Publikasi', render: (r) => fmtDateTime(r.published_at) }, { label: 'Penulis / Editor', render: (r) => `${esc(r.author_name || '—')} / ${esc(r.editor_name || '—')}` },
-      { label: '', render: (r) => `<div class="row"><button class="btn btn-outline btn-sm" data-preview="${r.id}" data-testid="cms-preview-${coll}-${r.id}">${icon('eye')}</button><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="cms-edit-${coll}-${r.id}">${icon('pencil')}</button><button class="btn btn-danger btn-sm" data-del="${r.id}" data-testid="cms-delete-${coll}-${r.id}">${icon('archive')}</button></div>` }] });
+      { label: '', render: (r) => `<div class="row"><button class="btn btn-outline btn-sm" data-preview="${r.id}" data-testid="cms-preview-${coll}-${r.id}" aria-label="Pratinjau ${esc(r.title || '')}" title="Pratinjau">${icon('eye')}</button><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="cms-edit-${coll}-${r.id}" aria-label="Ubah ${esc(r.title || '')}" title="Ubah">${icon('pencil')}</button><button class="btn btn-danger btn-sm" data-del="${r.id}" data-testid="cms-delete-${coll}-${r.id}" aria-label="Arsipkan ${esc(r.title || '')}" title="Arsipkan">${icon('archive')}</button></div>` }] });
   root.querySelector('[data-new]').onclick = () => formDialog({ title: `Tambah ${COLL_LABEL[coll]}`, fields, values: { status: 'draft' }, onSubmit: save(null) });
   root.onclick = async (e) => {
     const b = e.target.closest('[data-edit],[data-del],[data-preview]'); if (!b) return;
@@ -174,8 +174,8 @@ export async function announcements(el) {
 
 export async function cms(el) {
   const tab = new URLSearchParams(location.search).get('tab') || 'sections';
-  const tabs = [['branding', 'Logo & Identitas'], ['sections', 'Identitas & Halaman'], ['staff_profiles', 'Kepala Sekolah / Guru'], ['programs', 'Program Keahlian'], ['facilities', 'Fasilitas'], ['extracurriculars', 'Ekstrakurikuler'], ['events', 'Kegiatan'], ['news', 'Berita & Artikel'], ['gallery', 'Galeri'], ['achievements', 'Prestasi']];
-  el.innerHTML = `${dashHead('Website & Branding', 'Ruang kerja Tata Usaha. Konten publik Company Profile hanya tampil setelah berstatus Terbit. Identitas, profil, dan sejarah sekolah ditampilkan terpadu pada halaman Identitas Sekolah.')}
+  const tabs = [['branding', 'Logo & Identitas'], ['sections', 'Identitas & Halaman'], ['staff_profiles', 'Kepala Sekolah / Guru'], ['programs', 'Program Keahlian'], ['facilities', 'Fasilitas'], ['extracurriculars', 'Ekstrakurikuler'], ['events', 'Kegiatan'], ['news', 'Berita & Artikel'], ['gallery', 'Galeri'], ['achievements', 'Prestasi'], ['spmb_stats', 'Statistik SPMB']];
+  el.innerHTML = `${dashHead('Website & Branding', 'Ruang kerja Tata Usaha. Konten publik Profil Sekolah hanya tampil setelah berstatus Terbit. Identitas, profil, dan sejarah sekolah ditampilkan terpadu pada halaman Identitas Sekolah.')}
     <div class="tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'active' : ''}" data-tab="${k}" data-testid="cms-tab-${k}">${l}</button>`).join('')}</div><div class="card" id="cms-body"></div>`;
   $$('[data-tab]', el).forEach((b) => { b.onclick = () => { history.replaceState({}, '', `/dashboard/cms?tab=${b.dataset.tab}`); rerender(); }; });
   const body = $('#cms-body', el);
@@ -213,6 +213,7 @@ export async function cms(el) {
     }); };
     return;
   }
+  if (tab === 'spmb_stats') { await spmbStatsManager(body); return; }
   if (tab !== 'sections') { await collectionManager(body, tab); return; }
   const rows = (await api('/cms/sections')).data;
   const sf = [{ name: 'title', label: 'Judul', required: true, full: true }, { name: 'status', label: 'Status', type: 'select', placeholder: false, options: options('content') }, { name: 'image_path', label: 'Gambar utama', type: 'image', full: true }, { name: 'content', label: 'Isi', type: 'textarea', rows: 10 }];
@@ -225,12 +226,43 @@ export async function cms(el) {
     onSubmit: async (v) => { toast((await api(`/cms/sections/${r.section_key}`, { method: 'PUT', body: v })).message); rerender(); } }); }; });
 }
 
+// Statistik SPMB per tahun (Tata Usaha). Data tampil sebagai grafik interaktif di beranda SPMB dan
+// halaman /spmb/statistik; menambah baris tahun baru otomatis menambah batang/titik grafik.
+const MONTH_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const statPeriod = (r) => { const d = (iso) => { const [y, m, dd] = String(iso || '').split('-').map(Number); return y ? `${dd} ${MONTH_ID[m - 1]} ${y}` : '—'; }; const [y, m] = String(r.opens_on || '').split('-').map(Number); return `${r.opens_precision === 'month' && y ? `${MONTH_ID[m - 1]} ${y}` : d(r.opens_on)} – ${d(r.closes_on)}`; };
+async function spmbStatsManager(body) {
+  const rows = (await api('/cms/spmb-stats')).data || [];
+  const fields = [
+    { name: 'stat_year', label: 'Tahun penerimaan', type: 'number', required: true, min: 2000, max: 2100 },
+    { name: 'accepted_count', label: 'Jumlah murid diterima', type: 'number', required: true, min: 0 },
+    { name: 'applicant_count', label: 'Jumlah pendaftar (opsional)', type: 'number', min: 0, help: 'Kosongkan bila tidak tersedia.' },
+    { name: 'opens_precision', label: 'Ketelitian tanggal mulai', type: 'select', placeholder: false, options: [{ value: 'month', label: 'Bulan saja (mis. Maret 2024)' }, { value: 'day', label: 'Tanggal lengkap' }] },
+    { name: 'opens_on', label: 'Pendaftaran dibuka', type: 'date', required: true, help: 'Bila hanya bulan, pilih tanggal 1 pada bulan tersebut.' },
+    { name: 'closes_on', label: 'Pendaftaran ditutup', type: 'date', required: true },
+    { name: 'notes', label: 'Catatan (opsional)', full: true },
+  ];
+  // API admin mengurutkan tahun terbaru dulu; perubahan dihitung terhadap tahun sebelumnya (lebih lama), tidak bergantung urutan.
+  const asc = [...rows].sort((x, y) => Number(x.stat_year) - Number(y.stat_year));
+  const prevOf = new Map(asc.map((r, i) => [r.id, asc[i - 1]]));
+  const latest = asc[asc.length - 1];
+  body.innerHTML = `<div class="row between wrap mb"><div><h3>${icon('bar-chart-3')} Statistik penerimaan per tahun</h3><p class="muted">Ditampilkan sebagai grafik batang/garis di <a href="/spmb" target="_blank" rel="noopener">beranda SPMB</a> dan <a href="/spmb/statistik" target="_blank" rel="noopener">halaman Statistik Penerimaan</a>. Tambahkan satu baris setiap tahun setelah penerimaan selesai.</p></div><button class="btn btn-primary" id="stat-new" data-testid="spmb-stat-create-btn">${icon('plus')} Tambah tahun</button></div>
+    <div class="table-wrap"><table class="data" data-testid="spmb-stats-table"><thead><tr><th>Tahun</th><th>Periode pendaftaran</th><th class="num">Pendaftar</th><th class="num">Diterima</th><th class="num" title="Dibanding tahun sebelumnya">Perubahan</th><th>Diperbarui</th><th class="actions"></th></tr></thead><tbody>${rows.length ? rows.map((r) => { const prev = prevOf.get(r.id); const delta = prev && Number(prev.accepted_count) ? Math.round(((Number(r.accepted_count) - Number(prev.accepted_count)) / Number(prev.accepted_count)) * 100) : null;
+      return `<tr><td><strong>${esc(r.stat_year)}</strong></td><td>${esc(statPeriod(r))}${r.notes ? `<div class="subtle">${esc(r.notes)}</div>` : ''}</td><td class="num">${r.applicant_count == null ? '—' : Number(r.applicant_count).toLocaleString('id-ID')}</td><td class="num"><strong>${Number(r.accepted_count).toLocaleString('id-ID')}</strong></td><td class="num">${delta == null ? '—' : `<span title="Dibanding ${esc(prev.stat_year)}">${delta >= 0 ? '+' : ''}${delta}%</span>`}</td><td>${fmtDateTime(r.updated_at)}</td><td class="actions"><button class="btn btn-outline btn-sm" data-stat-edit="${Number(r.id)}" aria-label="Ubah data ${esc(r.stat_year)}">${icon('pencil')}</button><button class="btn btn-danger btn-sm" data-stat-del="${Number(r.id)}" aria-label="Hapus data ${esc(r.stat_year)}">${icon('trash-2')}</button></td></tr>`; }).join('') : `<tr><td colspan="7">${empty('Belum ada data statistik SPMB.', 'bar-chart-3')}</td></tr>`}</tbody></table></div>`;
+  const save = (id) => async (v) => {
+    const payload = { ...v, stat_year: Number(v.stat_year), accepted_count: Number(v.accepted_count), applicant_count: v.applicant_count === '' ? null : Number(v.applicant_count) };
+    toast((await api(`/cms/spmb-stats${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: payload })).message); rerender();
+  };
+  $('#stat-new', body).onclick = () => formDialog({ title: 'Tambah statistik SPMB', fields, values: { stat_year: latest ? Number(latest.stat_year) + 1 : new Date().getFullYear(), opens_precision: 'month' }, onSubmit: save(null) });
+  $$('[data-stat-edit]', body).forEach((b) => { b.onclick = () => { const r = rows.find((x) => Number(x.id) === Number(b.dataset.statEdit)); formDialog({ title: `Ubah statistik SPMB ${r.stat_year}`, fields, values: { ...r, applicant_count: r.applicant_count ?? '' }, onSubmit: save(r.id) }); }; });
+  $$('[data-stat-del]', body).forEach((b) => { b.onclick = async () => { const r = rows.find((x) => Number(x.id) === Number(b.dataset.statDel)); if (!(await confirmDialog({ title: `Hapus data SPMB ${r.stat_year}?`, message: 'Baris ini hilang dari grafik publik. Tindakan dicatat di log audit.', confirmText: 'Hapus', danger: true }))) return; try { toast((await api(`/cms/spmb-stats/${r.id}`, { method: 'DELETE' })).message); rerender(); } catch (err) { toast(err.message, 'error'); } }; });
+}
+
 export async function faqs(el) {
   const rows = (await api('/admissions/faqs')).data;
   const ff = [{ name: 'question', label: 'Pertanyaan', required: true, full: true }, { name: 'answer', label: 'Jawaban', type: 'textarea', required: true }, { name: 'sort_order', label: 'Urutan', type: 'number', default: 0 }, { name: 'status', label: 'Status', type: 'select', placeholder: false, options: options('content') }];
   el.innerHTML = `${dashHead('FAQ SPMB', '', `<button class="btn btn-primary" id="new-faq" data-testid="faq-create-btn">${icon('plus')} FAQ Baru</button>`)}
     <div class="table-wrap"><table class="data" data-testid="faq-table"><thead><tr><th>#</th><th>Pertanyaan</th><th>Status</th><th></th></tr></thead><tbody>${rows.length ? rows.map((r) => `<tr><td class="mono">${r.sort_order}</td><td>${esc(r.question)}</td><td>${badge('content', r.status)}</td>
-    <td class="row"><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="faq-edit-${r.id}">${icon('pencil')}</button><button class="btn btn-danger btn-sm" data-del="${r.id}" data-testid="faq-delete-${r.id}">${icon('trash-2')}</button></td></tr>`).join('') : `<tr><td colspan="4">${empty('Belum ada FAQ.')}</td></tr>`}</tbody></table></div>`;
+    <td class="row"><button class="btn btn-outline btn-sm" data-edit="${r.id}" data-testid="faq-edit-${r.id}" aria-label="Ubah FAQ" title="Ubah">${icon('pencil')}</button><button class="btn btn-danger btn-sm" data-del="${r.id}" data-testid="faq-delete-${r.id}" aria-label="Hapus FAQ" title="Hapus">${icon('trash-2')}</button></td></tr>`).join('') : `<tr><td colspan="4">${empty('Belum ada FAQ.')}</td></tr>`}</tbody></table></div>`;
   const save = (id) => async (v) => { toast((await api(`/admissions/faqs${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: { ...v, sort_order: Number(v.sort_order || 0) } })).message); rerender(); };
   $('#new-faq', el).onclick = () => formDialog({ title: 'FAQ baru', fields: ff, values: { status: 'published' }, onSubmit: save(null) });
   $$('[data-edit]', el).forEach((b) => { b.onclick = () => formDialog({ title: 'Ubah FAQ', fields: ff, values: rows.find((x) => String(x.id) === b.dataset.edit), onSubmit: save(b.dataset.edit) }); });

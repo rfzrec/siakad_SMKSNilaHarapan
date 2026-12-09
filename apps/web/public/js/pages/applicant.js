@@ -1,10 +1,29 @@
 import { api, state } from '../api.js';
-import { esc, icon, icons, $, $$, badge, label, fmtDate, fmtDateTime, empty, stat, formFields, readForm, showErrors, clearErrors, withLoading, toast, confirmDialog, STAGE_LABEL } from '../ui.js';
+import { esc, icon, icons, $, $$, badge, label, fmtDate, fmtDateTime, empty, stat, formFields, readForm, showErrors, clearErrors, withLoading, toast, confirmDialog, STAGE_LABEL, donut } from '../ui.js';
 import { dashHead, rerender, notifList } from './dashboard.js';
 
 const me = async () => (await api('/admissions/me')).data;
 const editable = (d) => !d.application || ['draft', 'needs_revision'].includes(d.application.submission_status);
 const docOf = (d, reqId) => d.documents.find((x) => x.requirement_id === reqId);
+
+// Perjalanan pendaftar: cincin kelengkapan + 5 tahap (formulir, dokumen, verifikasi, seleksi, daftar ulang).
+function journeyCard(d) {
+  const a = d.application || {}; const pct = Math.max(0, Math.min(100, Number(d.completeness.percent) || 0));
+  const missing = (d.completeness.missing || []).length;
+  const docs = d.documents || [];
+  const sub = a.submission_status || 'draft', sel = a.selection_status || 'not_processed', rr = a.re_registration_status || 'not_open';
+  const docState = !docs.length ? 'todo' : docs.some((x) => ['needs_revision', 'rejected'].includes(x.status)) ? 'bad' : docs.every((x) => x.status === 'verified') ? 'done' : 'active';
+  const stages = [
+    ['file-pen', 'Formulir', sub === 'needs_revision' ? 'bad' : sub !== 'draft' ? 'done' : 'active', sub === 'draft' ? `${pct}% terisi` : label('submission', sub)],
+    ['upload', 'Dokumen', docState, docs.length ? `${docs.filter((x) => x.status === 'verified').length}/${docs.length} terverifikasi` : 'Belum diunggah'],
+    ['shield-check', 'Verifikasi', sub === 'complete' ? 'done' : sub === 'needs_revision' ? 'bad' : sub === 'submitted' ? 'active' : 'todo', sub === 'complete' ? 'Lengkap administratif' : sub === 'submitted' ? 'Sedang diperiksa' : sub === 'needs_revision' ? 'Perlu perbaikan' : 'Menunggu pengajuan'],
+    ['award', 'Seleksi', sel === 'accepted' ? 'done' : sel === 'rejected' ? 'bad' : sel === 'not_processed' ? 'todo' : 'active', label('selection', sel)],
+    ['clipboard-check', 'Daftar ulang', rr === 'completed' ? 'done' : rr === 'needs_revision' ? 'bad' : ['not_open', 'withdrawn'].includes(rr) ? 'todo' : 'active', label('rereg', rr)],
+  ];
+  const ic = { done: 'check', bad: 'alert-triangle' };
+  return `<section class="card mb applicant-journey" data-testid="applicant-journey"><div class="aj-ring">${donut([{ label: 'Terisi', value: pct, color: 'var(--st-present)' }, { label: 'Belum', value: 100 - pct, color: 'var(--st-empty)' }], { size: 104, stroke: 11, center: `${pct}%`, sub: 'formulir', label: 'Kelengkapan formulir' })}<div><strong>Kelengkapan formulir</strong><p class="subtle">${missing ? `${missing} isian/dokumen belum lengkap.` : 'Semua bagian formulir lengkap.'}</p>${missing && editable(d) ? '<a class="btn btn-outline btn-sm" href="/dashboard/formulir">Lengkapi sekarang</a>' : ''}</div></div>
+    <ol class="journey" aria-label="Tahapan pendaftaran">${stages.map(([i, t, st, note], n) => `<li class="is-${st}"><span class="jn-dot">${icon(ic[st] || i)}</span><div><strong>${n + 1}. ${t}</strong><span>${esc(note || '')}</span></div></li>`).join('')}</ol></section>`;
+}
 
 export async function overview(el) {
   const [d, dash] = await Promise.all([me(), api('/dashboard').then((r) => r.data)]);
@@ -13,7 +32,7 @@ export async function overview(el) {
     ${a && a.submission_status === 'needs_revision' ? `<div class="notice warn mb" data-testid="revision-notice">${icon('alert-triangle')}<div><strong>Pengajuan perlu diperbaiki.</strong> ${esc(a.revision_notes || 'Periksa catatan pada dokumen.')}</div></div>` : ''}
     <div class="grid g-4 mb">${stat('hash', 'No. Pendaftaran', a?.registration_number || 'Belum ada', 'applicant-reg-number')}${stat('git-branch', 'Jalur', d.paths.find((p) => p.id === a?.path_id)?.name || 'Belum dipilih', 'applicant-path')}
       ${stat('percent', 'Kelengkapan', `${d.completeness.percent}%`, 'applicant-completeness')}${stat('bell', 'Notifikasi baru', dash.notifications.filter((n) => !n.is_read).length, 'applicant-unread')}</div>
-    <div class="card mb"><div class="row between"><strong>Kelengkapan formulir</strong><span class="mono">${d.completeness.percent}%</span></div><div class="progress mt"><span style="width:${d.completeness.percent}%"></span></div></div>
+    ${journeyCard(d)}
     <div class="grid g-2"><div class="card" data-testid="applicant-status-card"><h3>Status</h3><dl class="kv">
       <dt>Pengajuan</dt><dd>${badge('submission', a?.submission_status || 'draft', 'status-submission')}</dd>
       <dt>Dokumen</dt><dd>${d.documents.length ? d.documents.map((x) => `${badge('doc', x.status)}`).join(' ') : badge('doc', 'not_uploaded')}</dd>

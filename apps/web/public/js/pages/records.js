@@ -1,6 +1,6 @@
 // Buku induk digital & program kerja Kepala Sekolah.
 import { api } from '../api.js';
-import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog } from '../ui.js';
+import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog, printDocument } from '../ui.js';
 
 // =====================================================================
 // BUKU INDUK PESERTA DIDIK
@@ -143,12 +143,9 @@ async function workProgramEvaluation(yearId) {
     <h4>Rekap per kelompok</h4><div class="table-wrap mb">${table}</div><h4>Perlu perhatian (realisasi &lt; 50%)</h4><div class="table-wrap">${attention}</div>
     <div class="form-actions"><button class="btn btn-outline" data-print>${icon('printer')} Cetak laporan evaluasi</button></div>`);
   dlg.querySelector('[data-print]').onclick = () => {
-    const w = window.open('', '_blank', 'width=900,height=1000');
-    if (!w) { toast('Izinkan pop-up untuk mencetak laporan.', 'error'); return; }
-    w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Evaluasi Program Kerja ${esc(e.year.name)}</title><link rel="stylesheet" href="/css/app.css"></head><body class="print-body"><h2>LAPORAN EVALUASI PROGRAM KERJA KEPALA SEKOLAH</h2><p>Tahun pelajaran ${esc(e.year.name)} · per ${fmtDate(e.as_of)} · tingkat realisasi ${pctTxt(e.overall_rate)}</p><h3>Rekap per kelompok</h3>${table}<h3>Kegiatan yang perlu perhatian</h3>${attention}
+    printDocument(`Evaluasi Program Kerja ${e.year.name}`, `<div class="print-sheet"><h2>LAPORAN EVALUASI PROGRAM KERJA KEPALA SEKOLAH</h2><p>Tahun pelajaran ${esc(e.year.name)} · per ${fmtDate(e.as_of)} · tingkat realisasi ${pctTxt(e.overall_rate)}</p><h3>Rekap per kelompok</h3>${table}<h3>Kegiatan yang perlu perhatian</h3>${attention}
       <h3>Rincian kegiatan</h3><table class="data compact"><thead><tr><th>No</th><th>Kegiatan</th><th>Kelompok</th><th class="num">Realisasi</th></tr></thead><tbody>${e.items.map((i, n) => `<tr><td>${n + 1}</td><td>${esc(i.title)}</td><td>${esc(CAT_LABEL[i.category] || i.category)}</td><td class="num">${i.planned ? `${String(i.realized).replace('.', ',')}/${i.planned} · ${pctTxt(i.rate)}` : '—'}</td></tr>`).join('')}</tbody></table>
-      <div class="receipt-sign"><div>Kepala Sekolah<br><br><br><strong>&nbsp;</strong></div></div></body></html>`);
-    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch { /* cetak manual */ } }, 600);
+      <div class="receipt-sign"><div>Kepala Sekolah<br><br><br><strong>&nbsp;</strong></div></div></div>`);
   };
   icons();
 }

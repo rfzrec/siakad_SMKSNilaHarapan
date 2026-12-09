@@ -474,6 +474,31 @@ router.get('/teacher/today', requirePerm('attendance.student.manage', 'attendanc
   res.json({ data: rows.map((r) => ({ ...r, confirmed: !!r.closed_at && r.review_status === 'approved', returned: r.review_status === 'returned', marked_count: Number(r.marked_count), student_count: Number(r.student_count) })) });
 }));
 
+// Roster mingguan guru dari versi yang sudah diterbitkan Operator (widget roster di dashboard guru).
+router.get('/teacher/week', requirePerm('attendance.student.manage', 'attendance.view'), asyncHandler(async (req, res) => {
+  const teacher = await one("SELECT id, full_name FROM teacher_records WHERE user_id = ? AND employment_status = 'active'", [req.user.id]);
+  const nowParts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+    .formatToParts(new Date()).map((p) => [p.type, p.value]));
+  const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(nowParts.weekday) + 1;
+  const clock = { today_dow: dow, now_hm: `${nowParts.hour}:${nowParts.minute}` };
+  if (!teacher) return res.json({ data: { ...clock, teacher: null, roster: null, lessons: [] } });
+  const rows = await query(
+    `SELECT cs.id AS schedule_id, cs.day_of_week, cs.starts_at, cs.ends_at, cs.room, ta.id AS assignment_id, ta.weekly_periods,
+       c.id AS class_id, c.name AS class_name, s.code AS subject_code, s.name AS subject_name,
+       rv.version_no, rv.published_at, ay.name AS academic_year,
+       (SELECT COUNT(*) FROM student_class_enrollments e WHERE e.class_id = c.id AND e.status = 'active') AS student_count
+     FROM class_schedules cs JOIN weekly_roster_versions rv ON rv.id = cs.roster_version_id AND rv.status = 'published'
+     JOIN teaching_assignments ta ON ta.id = cs.teaching_assignment_id JOIN classes c ON c.id = ta.class_id AND c.is_active = 1
+     JOIN subjects s ON s.id = ta.subject_id JOIN academic_years ay ON ay.id = rv.academic_year_id
+     WHERE ta.teacher_record_id = ? ORDER BY cs.day_of_week, cs.starts_at, c.name`, [teacher.id],
+  );
+  const first = rows[0];
+  res.json({ data: { ...clock, teacher: { id: teacher.id, full_name: teacher.full_name },
+    roster: first ? { version_no: first.version_no, published_at: first.published_at, academic_year: first.academic_year } : null,
+    lessons: rows.map((r) => ({ schedule_id: r.schedule_id, assignment_id: r.assignment_id, day: Number(r.day_of_week), starts_at: String(r.starts_at).slice(0, 5), ends_at: String(r.ends_at).slice(0, 5),
+      room: r.room, class_id: r.class_id, class_name: r.class_name, subject_code: r.subject_code, subject_name: r.subject_name, student_count: Number(r.student_count), weekly_periods: Number(r.weekly_periods || 0) })) } });
+}));
+
 router.post('/sessions/start', requirePerm('attendance.student.manage', 'attendance.view'), asyncHandler(async (req, res) => {
   const scheduleId = Number(req.body.schedule_id || 0);
   const assignmentId = Number(req.body.assignment_id || 0);

@@ -11,6 +11,9 @@ const env = require('#core/config/env');
 const { processIntegration } = require('#domain/integrationService');
 const auth = require('#domain/authService');
 const { verifyTurnstileToken } = require('../lib/turnstile');
+const fs = require('fs/promises');
+const path = require('path');
+const { runUpload, checkFile, detectType } = require('#core/middleware/upload');
 
 const router = express.Router();
 
@@ -52,7 +55,40 @@ router.get('/turnstile-config', (_req, res) => {
   res.json({ siteKey: process.env.CLOUDFLARE_TURNSTILE_SITE_KEY || '' });
 });
 
-router.get('/me', requireAuth, (req, res) => res.json({ user: publicUser(req.user) }));
+// Foto profil pengguna (semua peran). Disimpan di penyimpanan privat, satu berkas per akun; tipe dideteksi dari isi.
+const AVATAR_DIR = path.join(env.privateStorageDir, 'avatars');
+const avatarPath = (userId) => path.join(AVATAR_DIR, `u${Number(userId)}`);
+async function avatarVersion(userId) {
+  try { return Math.round((await fs.stat(avatarPath(userId))).mtimeMs); } catch { return null; }
+}
+
+router.get('/me', requireAuth, asyncHandler(async (req, res) => res.json({ user: { ...publicUser(req.user), avatar_version: await avatarVersion(req.user.id) } })));
+
+router.get('/me/avatar', requireAuth, asyncHandler(async (req, res) => {
+  let buffer;
+  try { buffer = await fs.readFile(avatarPath(req.user.id)); } catch { throw new HttpError(404, 'Foto profil belum diunggah.', 'AVATAR_NOT_FOUND'); }
+  const type = detectType(buffer);
+  if (!type || !['jpg', 'png', 'webp'].includes(type.type)) throw new HttpError(404, 'Foto profil tidak valid.', 'AVATAR_NOT_FOUND');
+  res.set({ 'Content-Type': type.mime, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff' });
+  res.send(buffer);
+}));
+
+router.post('/me/avatar', requireAuth, asyncHandler(async (req, res) => {
+  await runUpload(req, res);
+  checkFile(req.file, ['jpg', 'png', 'webp'], 1024);
+  await fs.mkdir(AVATAR_DIR, { recursive: true });
+  const tmp = `${avatarPath(req.user.id)}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  await fs.writeFile(tmp, req.file.buffer, { mode: 0o640 });
+  await fs.rename(tmp, avatarPath(req.user.id));
+  await audit(req, 'auth.avatar_updated', 'user', req.user.id, { size: req.file.size });
+  res.json({ message: 'Foto profil diperbarui.', avatar_version: await avatarVersion(req.user.id) });
+}));
+
+router.delete('/me/avatar', requireAuth, asyncHandler(async (req, res) => {
+  try { await fs.unlink(avatarPath(req.user.id)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  await audit(req, 'auth.avatar_removed', 'user', req.user.id, {});
+  res.json({ message: 'Foto profil dihapus.', avatar_version: null });
+}));
 
 router.post('/active-position', requireAuth, asyncHandler(async (req,res) => {
   const id=Number(req.body.position_id);

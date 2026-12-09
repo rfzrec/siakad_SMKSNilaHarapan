@@ -40,7 +40,8 @@
       "school_gallery",
       "school_profiles",
       "school_programs",
-      "school_staff_profiles"
+      "school_staff_profiles",
+      "spmb_yearly_stats"
     ],
     "admissions-service": [
       "admission_paths",

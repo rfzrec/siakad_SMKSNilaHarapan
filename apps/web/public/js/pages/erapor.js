@@ -1,7 +1,7 @@
 // Nilai rapor model e-Rapor: input guru (impor Daftar Nilai Excel atau editor TP), verifikasi & ekspor Operator,
 // leger & data rapor wali kelas, monitoring nilai serta rapor murid seperti format resmi sekolah.
 import { api, state } from '../api.js';
-import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, renderChart, openModal } from '../ui.js';
+import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, renderChart, openModal, printDocument } from '../ui.js';
 
 const STATUS = {
   none: ['Belum diisi', 'neutral', 'circle-dashed'], draft: ['Draf', 'neutral', 'file-pen'], returned: ['Dikembalikan', 'bad', 'undo-2'],
@@ -559,19 +559,9 @@ function reportDocHtml(r) {
     <footer class="rapor-foot">${foot}</footer>
   </article>`;
 }
-function printDoc(title, html) {
-  const w = window.open('', '_blank', 'width=900,height=1000');
-  if (!w) { toast('Izinkan pop-up untuk mencetak rapor.', 'error'); return; }
-  w.document.write(`<!doctype html><html lang="id" data-theme="light"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="/css/app.css"></head><body class="print-body rapor-print">${html}</body></html>`);
-  w.document.close();
-  // onclick inline diblokir CSP; dialog cetak dipanggil dari jendela utama setelah CSS dan font siap,
-  // dengan batas waktu cadangan agar tetap tercetak bila event load tidak terpicu.
-  let printed = false;
-  const go = () => { if (printed) return; printed = true; try { w.focus(); w.print(); } catch { /* cetak manual */ } };
-  const css = w.document.querySelector('link[rel="stylesheet"]');
-  if (css) css.addEventListener('load', () => { Promise.resolve(w.document.fonts?.ready).finally(() => setTimeout(go, 120)); });
-  setTimeout(go, 2500);
-}
+// Cetak lewat jendela khusus kertas A4 (print.css); tata letak rapor tidak lagi mengikuti media query layar.
+// Rapor yang belum lengkap diverifikasi Operator dicetak dengan tanda air "SEMENTARA" agar tidak tampak seperti rapor resmi.
+function printDoc(title, html, provisional = false) { return printDocument(title, html, { bodyClass: 'rapor-print', watermark: provisional ? 'SEMENTARA' : '' }); }
 
 // =====================================================================
 // OPERATOR · Pengaturan rapor & metadata mapel (dipanggil dari halaman verifikasi)
@@ -743,7 +733,7 @@ export async function homeroomLegerPage(el) {
     try {
       const r = (await api(`/erapor/report/${sid}/${d.period.id}`)).data;
       const dlg = wideModal(`Rapor · ${r.student.full_name}`, `<div class="rapor-preview">${reportDocHtml(r)}</div><div class="form-actions"><button type="button" class="btn btn-primary" id="rp-print-one">${icon('printer')} Cetak rapor</button></div>`, 'rapor-dialog');
-      dlg.querySelector('#rp-print-one').onclick = () => printDoc(`Rapor ${r.student.full_name}`, reportDocHtml(r));
+      dlg.querySelector('#rp-print-one').onclick = () => printDoc(`Rapor ${r.student.full_name}`, reportDocHtml(r), !r.complete);
       icons();
     } catch (err) { toast(err.message, 'error'); }
   };
@@ -764,12 +754,12 @@ export async function homeroomLegerPage(el) {
     if (tab === 'rapor') {
       body.querySelectorAll('[data-report]').forEach((b) => { b.onclick = () => withLoading(b, () => openReport(Number(b.dataset.report))); });
       $('#rp-print-all', body).onclick = (e) => withLoading(e.currentTarget, async () => {
-        const docs = [];
+        const docs = []; let provisional = false;
         for (const st of d.students) {
-          try { docs.push(reportDocHtml((await api(`/erapor/report/${Number(st.student_record_id)}/${d.period.id}`)).data)); } catch { /* murid tanpa data dilewati */ }
+          try { const rep = (await api(`/erapor/report/${Number(st.student_record_id)}/${d.period.id}`)).data; if (!rep.complete) provisional = true; docs.push(reportDocHtml(rep)); } catch { /* murid tanpa data dilewati */ }
         }
         if (!docs.length) { toast('Belum ada rapor yang dapat dicetak.', 'error'); return; }
-        printDoc(`Rapor ${d.class.name} ${d.period.label}`, docs.map((x) => `<div class="page-break">${x}</div>`).join(''));
+        printDoc(`Rapor ${d.class.name} ${d.period.label}`, docs.map((x) => `<div class="page-break">${x}</div>`).join(''), provisional);
       });
     }
   };
@@ -818,7 +808,7 @@ export async function studentReportPage(el) {
     } catch (err) { current = null; box.innerHTML = `<div class="card">${empty(err.message, 'file-x')}</div>`; icons(); }
   };
   $('#rp-sem', el).querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { idx = Number(b.dataset.p); $('#rp-sem', el).querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); show(); }; });
-  $('#rp-print', el).onclick = () => { if (current) printDoc(`Rapor ${current.student.full_name} ${current.period.academic_year} S${current.period.semester}`, reportDocHtml(current)); };
+  $('#rp-print', el).onclick = () => { if (current) printDoc(`Rapor ${current.student.full_name} ${current.period.academic_year} S${current.period.semester}`, reportDocHtml(current), !current.complete); };
   icons();
   await show();
 }

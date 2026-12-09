@@ -1,0 +1,90 @@
+/* =====================================================================
+   Stylesheet jendela cetak (revisi UI v4, Des 2026)
+   Dimuat SETELAH app.css hanya di jendela cetak (printDocument di ui.js).
+   Masalah sebelumnya: lebar kertas A4 (±700 px) memicu media query layar (max-width 760/860 px) sehingga
+   kolom slip, tanda tangan, dan rapor menjadi satu kolom di pratinjau cetak. Berkas ini mengunci tata letak
+   dokumen ke ukuran kertas, memakai huruf dokumen yang konsisten, dan menjaga warna latar tabel.
+   ===================================================================== */
+@page { size: A4 portrait; margin: 14mm 15mm 16mm; }
+:root {
+  --doc-font: 'IBM Plex Sans', 'Segoe UI', Arial, sans-serif;
+  --doc-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  --doc-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --doc-ink: #0f1b2d; --doc-muted: #4a5568; --doc-line: #c9d1dc; --doc-head: #eef2f7; --doc-accent: #174A8B;
+}
+html, body { background: #fff !important; color: var(--doc-ink) !important; }
+body.doc-print { margin: 0; padding: 24px; font-family: var(--doc-font); font-size: 10.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow: visible; }
+body.doc-print * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-print .print-toolbar { display: flex; flex-direction: column; gap: 2px; max-width: 794px; margin: 0 auto 16px; padding: 10px 14px; border: 1px solid #dbe3ee; border-radius: 10px; background: #f6f9fc; font-size: 9.5pt; color: var(--doc-muted); }
+.doc-print .print-toolbar strong { color: var(--doc-ink); }
+.doc-print .print-sheet, .doc-print .rapor-doc { max-width: 794px; margin: 0 auto; }
+
+/* Tata letak dokumen dikunci (tidak mengikuti media query layar). */
+.doc-print .slip-cols { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
+.doc-print .signatures { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 40px !important; }
+.doc-print .signatures.single { grid-template-columns: 1fr !important; justify-items: end; }
+.doc-print .rapor-split { display: grid !important; grid-template-columns: 40% 1fr !important; gap: 14px !important; }
+.doc-print .rapor-sign { display: grid !important; grid-template-columns: 1fr 1fr !important; }
+.doc-print .rapor-sign.rapor-sign-center { grid-template-columns: 1fr !important; }
+.doc-print .kv { display: grid !important; grid-template-columns: 180px 1fr !important; }
+.doc-print .kv.two { grid-template-columns: 220px 1fr !important; }
+.doc-print .rapor-doc { padding: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; font-size: 10pt !important; font-family: var(--doc-font) !important; }
+.doc-print table { border-collapse: collapse; width: 100%; }
+.doc-print tr, .doc-print .slip-net, .doc-print .signatures, .doc-print .rapor-box, .doc-print .rapor-sign { break-inside: avoid; page-break-inside: avoid; }
+.doc-print thead { display: table-header-group; }
+.doc-print tfoot { display: table-footer-group; }
+
+/* Kop surat */
+.doc-print .letterhead { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 0; position: relative; }
+.doc-print .letterhead::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-top: 2.2px solid var(--doc-ink); border-bottom: .8px solid var(--doc-ink); }
+.doc-print .letterhead img { width: 68px; height: 68px; object-fit: contain; }
+.doc-print .letterhead div { display: flex; flex-direction: column; gap: 1px; }
+.doc-print .letterhead strong { font-family: var(--doc-serif); font-size: 12.5pt; letter-spacing: .02em; line-height: 1.2; }
+.doc-print .letterhead strong:first-child { font-size: 10pt; font-family: var(--doc-font); font-weight: 600; letter-spacing: .08em; color: var(--doc-muted); }
+.doc-print .letterhead span { font-size: 8.5pt; color: var(--doc-muted); }
+
+/* Slip gaji */
+.doc-print .payslip .slip-title { font-family: var(--doc-serif); font-size: 13pt; letter-spacing: .08em; margin: 8px 0 0; }
+.doc-print .payslip .slip-period { font-size: 9.5pt; color: var(--doc-muted); margin: 2px 0 12px; }
+.doc-print .slip-doc-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 8.5pt; color: var(--doc-muted); margin: -6px 0 10px; }
+.doc-print .slip-id { width: 100%; border: 1px solid var(--doc-line); border-radius: 0; margin-bottom: 12px; font-size: 9.5pt; }
+.doc-print .slip-id td { padding: 4px 8px; border-bottom: 1px solid #e7ebf1; }
+.doc-print .slip-id td:nth-child(odd) { width: 17%; color: var(--doc-muted); white-space: nowrap; }
+.doc-print .slip-table { font-size: 9.5pt; }
+.doc-print .slip-table th, .doc-print .slip-table td { border: 1px solid var(--doc-line); padding: 5px 8px; vertical-align: top; color: var(--doc-ink); }
+.doc-print .slip-table th { background: var(--doc-head) !important; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .05em; text-align: left; }
+.doc-print .slip-table th.num, .doc-print .slip-table td.num { text-align: right; font-family: var(--doc-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-print .slip-table th.num { font-family: var(--doc-font); }
+.doc-print .slip-table tfoot td { background: #f6f8fb !important; font-weight: 700; }
+.doc-print .slip-sub { font-size: 8pt; color: var(--doc-muted); }
+.doc-print .slip-net { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; margin: 12px 0; padding: 10px 14px; border: 1.5px solid var(--doc-ink); border-left: 6px solid var(--doc-accent); border-radius: 0; background: #f8fafd !important; }
+.doc-print .slip-net span { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 9pt; }
+.doc-print .slip-net strong { font-family: var(--doc-mono); font-size: 15pt; font-variant-numeric: tabular-nums; }
+.doc-print .slip-net em { grid-column: 1 / -1; font-size: 8.5pt; color: var(--doc-muted); }
+.doc-print .slip-note { font-size: 8pt; color: var(--doc-muted); margin-top: 8px; }
+.doc-print .slip-h4 { font-family: var(--doc-font); font-size: 9.5pt; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
+.doc-print .slip-doc-meta strong { color: var(--doc-ink); }
+.doc-print .slip-draft-flag { display: flex; gap: 8px; align-items: center; max-width: 794px; margin: 0 auto 12px; padding: 8px 12px; border-radius: 8px; background: #fff4e5; color: #8a4b00; font-size: 9pt; }
+.doc-print .slip-draft-flag svg, .doc-print .slip-draft-flag i { display: none; }
+.doc-print .signatures { margin-top: 22px; text-align: center; font-size: 9.5pt; }
+.doc-print .signatures div { gap: 54px; }
+.signatures strong.sig-blank, .doc-print .signatures strong.sig-blank { text-decoration: none; font-weight: 500; letter-spacing: .02em; }
+.doc-print .page-break { break-after: page; page-break-after: always; }
+.doc-print .page-break:last-child { break-after: auto; page-break-after: auto; }
+
+/* Tanda air pratinjau (periode belum disetujui) */
+.doc-watermark { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 50; font-family: var(--doc-font); font-weight: 700; font-size: 64pt; letter-spacing: .12em; color: rgba(214, 69, 69, .12); transform: rotate(-28deg); text-transform: uppercase; }
+.doc-print .print-sheet, .doc-print .rapor-doc { position: relative; z-index: 1; }
+
+/* Tabel data umum (laporan program kerja, surat) */
+.doc-print table.data th, .doc-print table.data td { border: 1px solid var(--doc-line); padding: 5px 8px; font-size: 9pt; position: static; }
+.doc-print table.data th { background: var(--doc-head) !important; color: var(--doc-ink); text-align: left; }
+.doc-print table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
+.doc-print table.data .c { text-align: center; }
+.doc-print .badge { border: 1px solid currentColor; background: transparent !important; }
+
+@media print {
+  body.doc-print { padding: 0; }
+  .doc-print .print-toolbar, .doc-print .no-print { display: none !important; }
+  .doc-print .print-sheet, .doc-print .rapor-doc { max-width: none; }
+}

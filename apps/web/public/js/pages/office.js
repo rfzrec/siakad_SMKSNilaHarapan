@@ -2,7 +2,7 @@
 // Keuangan murid (SPP), Inventaris & pemeliharaan, Surat & disposisi, Rapat & notulen,
 // Pembinaan siswa, serta Monitoring & Evaluasi Akademik untuk Kepala Sekolah.
 import { api, state } from '../api.js';
-import { esc, icon, icons, $, $$, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog, showErrors, renderChart } from '../ui.js';
+import { esc, icon, icons, $, $$, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog, showErrors, renderChart, printDocument } from '../ui.js';
 
 const can = (p) => (state.user?.permissions || []).includes(p);
 const rp = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 })}`;
@@ -16,13 +16,7 @@ const exportLinks = (base) => `<div class="export-group"><a class="btn btn-outli
 const qs = (obj) => Object.entries(obj).filter(([, v]) => v !== '' && v !== undefined && v !== null).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
 const tone = { unpaid: 'warn', partially_paid: 'info', paid: 'ok', waived: 'neutral', cancelled: 'neutral' };
 
-function printHtml(title, html) {
-  const w = window.open('', '_blank', 'width=900,height=1000');
-  if (!w) { toast('Izinkan pop-up untuk mencetak dokumen.', 'error'); return; }
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="/css/app.css"></head><body class="print-body">${html}</body></html>`);
-  w.document.close();
-  setTimeout(() => { try { w.focus(); w.print(); } catch { /* cetak manual */ } }, 600);
-}
+function printHtml(title, html) { return printDocument(title, html); }
 
 // =====================================================================
 // KEUANGAN MURID (TU) + ringkasan Kepala Sekolah + tagihan murid
@@ -482,7 +476,10 @@ export async function counselingPage(el) {
         <td>${chip(CS[c.status][0], CS[c.status][1])}</td><td><button class="btn btn-outline btn-sm" data-case="${c.id}">${icon('eye')} Buka</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="card">${empty('Belum ada catatan pembinaan sesuai filter.', 'heart-handshake')}</div>`}`;
     if (sum) {
       const cats = Object.keys(CC); const by = sum.data.by_category;
-      renderChart($('#cs-chart', el), { type: 'bar', data: { labels: cats.map((k) => CC[k]), datasets: [{ label: 'Aktif', data: cats.map((k) => by[k].open + by[k].in_progress), backgroundColor: goldColor(), borderRadius: 4, maxBarThickness: 30 }, { label: 'Selesai', data: cats.map((k) => by[k].resolved), backgroundColor: brandColor(), borderRadius: 4, maxBarThickness: 30 }] },
+      const anyCase = cats.some((k) => (by[k]?.open || 0) + (by[k]?.in_progress || 0) + (by[k]?.resolved || 0) > 0);
+      // Tanpa kasus 12 bulan terakhir: keadaan kosong, bukan grafik bersumbu 0–1 tanpa batang.
+      if (!anyCase) { $('#cs-chart', el)?.closest('.chart-box')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: empty('Tidak ada kasus pembinaan dalam 12 bulan terakhir.', 'heart-handshake') })); icons(); }
+      else renderChart($('#cs-chart', el), { type: 'bar', data: { labels: cats.map((k) => CC[k]), datasets: [{ label: 'Aktif', data: cats.map((k) => by[k].open + by[k].in_progress), backgroundColor: goldColor(), borderRadius: 4, maxBarThickness: 30 }, { label: 'Selesai', data: cats.map((k) => by[k].resolved), backgroundColor: brandColor(), borderRadius: 4, maxBarThickness: 30 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(148,163,184,.25)' } }, x: { grid: { display: false } } } } });
     }
     $('#cs-status', el).onchange = (e) => { filters.status = e.target.value; draw(); };

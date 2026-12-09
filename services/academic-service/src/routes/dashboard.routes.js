@@ -12,6 +12,43 @@ async function safeCounts(map) {
   return out;
 }
 
+// Seri data visual (agregat, baca-saja) untuk dashboard eksekutif Kepala Sekolah dan Admin Sekolah.
+// Setiap kueri berdiri sendiri; tabel modul yang belum dimigrasi menghasilkan seri kosong, bukan galat.
+async function safeRows(sql, params = []) {
+  try { return await query(sql, params); } catch (e) { if (e.code !== 'ER_NO_SUCH_TABLE' && e.code !== 'ER_BAD_FIELD_ERROR') throw e; return []; }
+}
+async function schoolInsights() {
+  const [teacherDaily, studentDaily, byProgram, byGrade, [spmb], [financeMonth], finance6] = await Promise.all([
+    safeRows(`SELECT DATE_FORMAT(attendance_date,'%Y-%m-%d') AS d, SUM(status IN ('present','late')) AS present, SUM(status='late') AS late,
+        SUM(status IN ('permission','sick','duty')) AS excused, SUM(status='absent') AS absent, COUNT(*) AS n
+      FROM teacher_daily_attendance WHERE attendance_date BETWEEN DATE_SUB(CURDATE(), INTERVAL 13 DAY) AND CURDATE() GROUP BY attendance_date ORDER BY attendance_date`),
+    safeRows(`SELECT DATE_FORMAT(ats.starts_at,'%Y-%m-%d') AS d, SUM(ar.status IN ('present','late')) AS present, SUM(ar.status IN ('sick','permission')) AS excused,
+        SUM(ar.status='absent') AS absent, COUNT(ar.id) AS n
+      FROM attendance_sessions ats JOIN attendance_records ar ON ar.session_id=ats.id AND ar.person_type='student'
+      WHERE ats.attendance_type='student' AND ats.review_status='approved' AND ats.starts_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) GROUP BY d ORDER BY d`),
+    safeRows(`SELECT COALESCE(NULLIF(c.study_program,''),'Tanpa program') AS label, COUNT(DISTINCT e.student_record_id) AS n
+      FROM student_class_enrollments e JOIN classes c ON c.id=e.class_id AND c.is_active=1 WHERE e.status='active' GROUP BY label ORDER BY n DESC`),
+    safeRows(`SELECT c.grade_level AS label, COUNT(DISTINCT e.student_record_id) AS n
+      FROM student_class_enrollments e JOIN classes c ON c.id=e.class_id AND c.is_active=1 WHERE e.status='active' GROUP BY c.grade_level ORDER BY c.grade_level`),
+    safeRows(`SELECT COUNT(*) AS submitted, COALESCE(SUM(submission_status='complete'),0) AS verified, COALESCE(SUM(selection_status='accepted'),0) AS accepted,
+        COALESCE(SUM(re_registration_status='completed'),0) AS reregistered
+      FROM applications WHERE submission_status NOT IN ('draft','cancelled')`),
+    safeRows(`SELECT COALESCE(SUM(amount),0) AS n FROM payment_records WHERE status='verified' AND paid_at >= DATE_FORMAT(CURDATE(),'%Y-%m-01')`),
+    safeRows(`SELECT DATE_FORMAT(paid_at,'%Y-%m') AS m, COALESCE(SUM(amount),0) AS amount FROM payment_records
+      WHERE status='verified' AND paid_at >= DATE_SUB(DATE_FORMAT(CURDATE(),'%Y-%m-01'), INTERVAL 5 MONTH) GROUP BY m ORDER BY m`),
+  ]);
+  const n = (v) => Number(v || 0);
+  return {
+    teacher_daily_14d: teacherDaily.map((r) => ({ date: r.d, present: n(r.present), late: n(r.late), excused: n(r.excused), absent: n(r.absent), total: n(r.n) })),
+    student_daily_14d: studentDaily.map((r) => ({ date: r.d, present: n(r.present), excused: n(r.excused), absent: n(r.absent), total: n(r.n) })),
+    students_by_program: byProgram.map((r) => ({ label: r.label, value: n(r.n) })),
+    students_by_grade: byGrade.map((r) => ({ label: r.label == null ? '—' : String(r.label), value: n(r.n) })),
+    spmb_funnel: { submitted: n(spmb?.submitted), verified: n(spmb?.verified), accepted: n(spmb?.accepted), reregistered: n(spmb?.reregistered) },
+    finance_collected_month: n(financeMonth?.n),
+    finance_6m: finance6.map((r) => ({ month: r.m, amount: n(r.amount) })),
+  };
+}
+
 const router = express.Router();
 router.use(requireAuth);
 
@@ -47,6 +84,7 @@ router.get('/', asyncHandler(async (req, res) => {
       meeting_actions_overdue: "SELECT COUNT(*) AS n FROM meeting_actions WHERE status='open' AND due_on < CURDATE()",
     });
     Object.assign(data.overview, tuQueues);
+    data.overview.insights = await schoolInsights();
   } else if (u.role === 'applicant' && u.account_stage === 'applicant') {
     const applicant = await one('SELECT id FROM applicants WHERE user_id=?', [u.id]);
     const application = applicant ? await one("SELECT id, submission_status, selection_status, re_registration_status FROM applications WHERE applicant_id=? ORDER BY id DESC LIMIT 1", [applicant.id]) : null;
@@ -118,7 +156,11 @@ router.get('/', asyncHandler(async (req, res) => {
       counseling_active: "SELECT COUNT(*) AS n FROM counseling_cases WHERE status IN ('open','in_progress')",
       maintenance_open: "SELECT COUNT(*) AS n FROM inventory_maintenance WHERE status IN ('reported','in_progress')",
       finance_outstanding: "SELECT COALESCE(SUM(i.amount - COALESCE((SELECT SUM(pr.amount) FROM payment_records pr WHERE pr.invoice_id=i.id AND pr.status='verified'),0)),0) AS n FROM student_invoices i WHERE i.status IN ('unpaid','partially_paid')",
+      invoices_overdue: "SELECT COUNT(*) AS n FROM student_invoices WHERE status IN ('unpaid','partially_paid') AND due_date < CURDATE()",
+      program_items: "SELECT COUNT(*) AS n FROM principal_work_programs",
+      program_items_done: "SELECT COUNT(DISTINCT program_id) AS n FROM principal_work_program_logs WHERE status='done'",
     }));
+    data.overview.insights = await schoolInsights();
   } else if ((u.role === 'siswa' || u.role === 'applicant') && u.account_stage === 'student') {
     const student = await one("SELECT sr.id,sr.student_number,sr.full_name,e.class_id,c.name AS class_name,p.title AS program_title FROM student_accounts sa JOIN student_records sr ON sr.id=sa.student_record_id LEFT JOIN student_class_enrollments e ON e.student_record_id=sr.id AND e.status='active' LEFT JOIN classes c ON c.id=e.class_id LEFT JOIN school_programs p ON p.id=sr.program_id WHERE sa.user_id=? AND sa.status='active' ORDER BY e.id DESC LIMIT 1",[u.id]);
     data = { overview:{linked:!!student,student:student||null} };

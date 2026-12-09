@@ -18,7 +18,9 @@ const tempPassword = () => `NH-${crypto.randomBytes(7).toString('base64url')}-7`
 // Program master is the single source used by SPMB choices, student records, classes and CMS pages.
 router.get('/programs', asyncHandler(async (_req, res) => {
   const rows = await query(`SELECT p.id,p.code,p.title,p.slug,p.summary,p.status,p.is_active,p.created_at,p.updated_at,
-    (SELECT COUNT(*) FROM student_records sr WHERE sr.program_id=p.id) AS student_count,
+    -- Siswa aktif = penempatan aktif di kelas aktif (sama dengan dasbor); murid keluar/nonaktif tidak dihitung.
+    (SELECT COUNT(DISTINCT e.student_record_id) FROM student_records sr JOIN student_class_enrollments e ON e.student_record_id=sr.id AND e.status='active'
+      JOIN classes c ON c.id=e.class_id AND c.is_active=1 WHERE sr.program_id=p.id) AS student_count,
     (SELECT COUNT(*) FROM classes c WHERE c.program_id=p.id AND c.is_active=1) AS class_count,
     (SELECT COUNT(*) FROM application_preferences ap JOIN applications a ON a.id=ap.application_id WHERE ap.program_id=p.id AND a.submission_status<>'draft') AS applicant_count
     FROM school_programs p ORDER BY p.is_active DESC,p.title`);
@@ -83,15 +85,23 @@ router.get('/teachers', asyncHandler(async (_req,res)=>{
   res.json({data:rows.map(r=>({...r,is_active:!!Number(r.is_active),must_change_password:!!Number(r.must_change_password),assignment_count:Number(r.assignment_count),active_homeroom_count:Number(r.active_homeroom_count),is_leadership:r.role==='school_leader'}))});
 }));
 
+// Tanggal opsional: kosong atau YYYY-MM-DD yang benar-benar ada (tahun 1900–2100). Mencegah error 500
+// MySQL "Incorrect date value" (mis. tahun lima digit dari input tanggal browser).
+const optionalDate=(label)=>z.string().trim().optional().default('').refine((v)=>{
+  if(!v) return true;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if(!m) return false;
+  const [y,mo,d]=m.slice(1).map(Number); const dt=new Date(Date.UTC(y,mo-1,d));
+  return y>=1900&&y<=2100&&dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;
+},`${label} tidak valid. Gunakan tanggal dengan tahun 1900–2100.`);
 const teacherCreateSchema=z.object({
   full_name:z.string().trim().min(3).max(150), email:z.string().trim().toLowerCase().email().max(190), phone:z.string().trim().max(30).optional().default(''),
   employee_number:z.string().trim().max(40).optional().default(''), nip:z.string().trim().max(40).optional().default(''), nuptk:z.string().trim().max(40).optional().default(''),
-  gender:z.enum(['male','female','unspecified']).optional().default('unspecified'), birth_date:z.string().trim().optional().default(''), address:z.string().trim().max(500).optional().default(''),
+  gender:z.enum(['male','female','unspecified']).optional().default('unspecified'), birth_date:optionalDate('Tanggal lahir'), address:z.string().trim().max(500).optional().default(''),
   education_level:z.string().trim().max(80).optional().default(''), subject_specialization:z.string().trim().max(120).optional().default(''),
   // Satu jabatan dipilih dari dropdown. Kepala Yayasan telah digabung ke Kepala Sekolah; jabatan Staff dihapus.
   position_code:z.enum(['guru','kepala_sekolah']).default('guru'),
   // Status kepegawaian: GTY (Guru Tetap Yayasan) atau GTT (Guru Tidak Tetap).
-  employment_type:z.enum(['gty','gtt']).optional().default('gtt'), hired_on:z.string().trim().optional().default(''),
+  employment_type:z.enum(['gty','gtt']).optional().default('gtt'), hired_on:optionalDate('Tanggal mulai bertugas'),
 });
 const POSITION_LABEL={guru:'Guru',kepala_sekolah:'Kepala Sekolah'};
 const roleForPosition=(code)=>code==='kepala_sekolah'?'school_leader':'guru';
@@ -128,8 +138,8 @@ router.put('/teachers/:id(\\d+)',validate(z.object({
   full_name:z.string().trim().min(3).max(150),email:z.string().trim().toLowerCase().email().max(190),phone:z.string().trim().max(30).optional().default(''),
   position_code:z.enum(['guru','kepala_sekolah']).default('guru'),
   employee_number:z.string().trim().max(40).optional().default(''),nip:z.string().trim().max(40).optional().default(''),nuptk:z.string().trim().max(40).optional().default(''),
-  gender:z.enum(['male','female','unspecified']).default('unspecified'),birth_date:z.string().trim().optional().default(''),address:z.string().trim().max(500).optional().default(''),
-  education_level:z.string().trim().max(80).optional().default(''),subject_specialization:z.string().trim().max(120).optional().default(''),employment_type:z.enum(['gty','gtt']).default('gtt'),hired_on:z.string().trim().optional().default(''),
+  gender:z.enum(['male','female','unspecified']).default('unspecified'),birth_date:optionalDate('Tanggal lahir'),address:z.string().trim().max(500).optional().default(''),
+  education_level:z.string().trim().max(80).optional().default(''),subject_specialization:z.string().trim().max(120).optional().default(''),employment_type:z.enum(['gty','gtt']).default('gtt'),hired_on:optionalDate('Tanggal mulai bertugas'),
 })),asyncHandler(async(req,res)=>{
   const id=Number(req.params.id),v=req.valid;
   const employee=await one(`SELECT COALESCE(t.id,u.id) AS id,t.id AS teacher_id,t.teacher_code,u.id AS user_id,u.employee_code,r.code AS role

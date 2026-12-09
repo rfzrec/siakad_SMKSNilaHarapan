@@ -6,20 +6,36 @@ import * as ppdb from './pages/ppdb.js';
 import * as auth from './pages/auth.js';
 import { renderDashboard, dashShellReusable } from './pages/dashboard.js';
 
-const COMPANY_LINKS = [
-  ['/', 'Beranda'], ['/identitas', 'Identitas Sekolah'], ['/visi-misi', 'Visi & Misi'],
-  ['/guru-staf', 'Kepala Sekolah / Guru'], ['/program-keahlian', 'Program Keahlian'], ['/ekstrakurikuler', 'Ekstrakurikuler'], ['/kegiatan', 'Kegiatan'], ['/fasilitas', 'Fasilitas'], ['/berita', 'Berita & Artikel'], ['/pengumuman', 'Pengumuman'],
-  ['/galeri', 'Galeri'], ['/prestasi', 'Prestasi'], ['/kontak', 'Kontak'], ['/lokasi', 'Lokasi'], ['/yayasan', 'Yayasan'],
+// Sub-fitur tiap fitur utama dikelompokkan dalam satu menu (drawer) agar mudah dijangkau di ponsel,
+// tanpa bilah tab yang digulir ke samping. Format tautan: [href, label, ikon, keterangan singkat].
+const COMPANY_MENU = [
+  ['Tentang Sekolah', [
+    ['/', 'Beranda', 'house', 'Sorotan & ringkasan sekolah'], ['/identitas', 'Identitas Sekolah', 'landmark', 'Profil, sejarah, dan data resmi'],
+    ['/visi-misi', 'Visi & Misi', 'target', 'Arah dan tujuan pendidikan'], ['/guru-staf', 'Kepala Sekolah / Guru', 'users', 'Pimpinan, pendidik, dan staf'],
+    ['/yayasan', 'Yayasan', 'building-2', 'Yayasan Perguruan Nila Harapan']]],
+  ['Akademik & Kesiswaan', [
+    ['/program-keahlian', 'Program Keahlian', 'graduation-cap', 'Jurusan dan kompetensi'], ['/ekstrakurikuler', 'Ekstrakurikuler', 'medal', 'Pengembangan minat & bakat'],
+    ['/prestasi', 'Prestasi', 'award', 'Capaian murid dan sekolah'], ['/fasilitas', 'Fasilitas', 'building', 'Sarana dan prasarana']]],
+  ['Informasi & Media', [
+    ['/berita', 'Berita & Artikel', 'newspaper', 'Kabar terbaru sekolah'], ['/pengumuman', 'Pengumuman', 'megaphone', 'Informasi resmi untuk umum'],
+    ['/kegiatan', 'Kegiatan', 'calendar-days', 'Agenda dan acara sekolah'], ['/galeri', 'Galeri', 'images', 'Dokumentasi foto kegiatan']]],
+  ['Hubungi Kami', [['/kontak', 'Kontak', 'phone', 'Telepon, email, dan media sosial'], ['/lokasi', 'Lokasi', 'map-pin', 'Peta dan petunjuk arah']]],
 ];
-export const SPMB_LINKS = [
-  ['/spmb', 'Beranda SPMB', 'home'], ['/spmb/informasi', 'Informasi SPMB', 'info'], ['/spmb/jalur', 'Jalur Pendaftaran', 'git-branch'],
-  ['/spmb/persyaratan', 'Persyaratan', 'file-check'], ['/spmb/jadwal', 'Jadwal', 'calendar-days'], ['/spmb/kuota', 'Kuota Penerimaan', 'users'],
-  ['/spmb/alur', 'Alur Pendaftaran', 'route'], ['/spmb/faq', 'FAQ', 'help-circle'], ['/spmb/pengumuman', 'Pengumuman', 'megaphone'],
-  ['/spmb/kontak', 'Kontak SPMB', 'phone'], ['/portal?from=spmb', 'Login Pendaftar', 'log-in'], ['/portal/daftar', 'Registrasi Pendaftar', 'user-plus'],
+const SPMB_MENU = [
+  ['Informasi Pendaftaran', [
+    ['/spmb', 'Beranda SPMB', 'house', 'Ringkasan & statistik penerimaan'], ['/spmb/informasi', 'Informasi SPMB', 'info', 'Ketentuan umum penerimaan'],
+    ['/spmb/jalur', 'Jalur Pendaftaran', 'git-branch', 'Pilihan jalur seleksi'], ['/spmb/persyaratan', 'Persyaratan', 'file-check', 'Dokumen yang perlu disiapkan'],
+    ['/spmb/jadwal', 'Jadwal', 'calendar-days', 'Tahapan dan tanggal penting'], ['/spmb/kuota', 'Kuota Penerimaan', 'users', 'Daya tampung per program'], ['/spmb/statistik', 'Statistik Penerimaan', 'bar-chart-3', 'Murid diterima per tahun']]],
+  ['Proses & Bantuan', [
+    ['/spmb/alur', 'Alur Pendaftaran', 'route', 'Langkah dari daftar hingga diterima'], ['/spmb/faq', 'FAQ', 'circle-help', 'Pertanyaan yang sering diajukan'],
+    ['/spmb/pengumuman', 'Pengumuman', 'megaphone', 'Hasil seleksi & informasi terbaru'], ['/spmb/kontak', 'Kontak SPMB', 'phone', 'Panitia penerimaan']]],
+  ['Akun Pendaftar', [['/portal?from=spmb', 'Login Pendaftar', 'log-in', 'Lanjutkan pendaftaran Anda'], ['/portal/daftar', 'Registrasi Pendaftar', 'user-plus', 'Buat akun pendaftar baru']]],
 ];
-// Tab ringkas pada bilah SPMB (desktop & mobile, dapat digulir horizontal).
-const SPMB_TABS = [['/spmb', 'Beranda'], ['/spmb/informasi', 'Informasi'], ['/spmb/jalur', 'Jalur'], ['/spmb/persyaratan', 'Persyaratan'], ['/spmb/jadwal', 'Jadwal'],
-  ['/spmb/kuota', 'Kuota'], ['/spmb/alur', 'Alur'], ['/spmb/faq', 'FAQ'], ['/spmb/pengumuman', 'Pengumuman'], ['/spmb/kontak', 'Kontak']];
+const AREA_MENU = { company: { title: 'Profil Sekolah', menu: COMPANY_MENU, icon: 'school' }, ppdb: { title: 'SPMB', menu: SPMB_MENU, icon: 'user-plus' } };
+export const SPMB_LINKS = SPMB_MENU.flatMap(([, links]) => links);
+const menuTestId = (area, h) => (area === 'ppdb'
+  ? `ppdb-menu-${h === '/spmb' ? 'beranda' : h.includes('from=spmb') ? 'login' : h.includes('/daftar') ? 'registrasi' : h.split('/').pop()}`
+  : `company-subnav-${h === '/' ? 'beranda' : h.slice(1)}`);
 
 const ROUTES = [
   ['/', company.home], ['/identitas', company.identity], ['/profil', company.identity], ['/sejarah', company.identity], ['/visi-misi', company.section('visi_misi')], ['/yayasan', company.section('yayasan')], ['/kontak', company.contact], ['/lokasi', company.location],
@@ -153,11 +169,10 @@ function renderHeader(area) {
   const sig = headerSig();
   if (chrome.header === sig && $('#site-header .navbar')) { setNavActive(area); updateUnreadBadge(); return; }
   chrome.header = sig;
-  const nav = [['/', 'Company Profile', 'company', '01'], ['/spmb', 'SPMB', 'ppdb', '02'], ['/portal', 'Portal', 'portal', '03']];
-  $('#site-header').innerHTML = `<nav class="navbar" aria-label="Navigasi utama"><div class="container">
+  const nav = [['/', 'Profil Sekolah', 'company', 'school', 'Profil, berita, dan informasi sekolah'], ['/spmb', 'SPMB', 'ppdb', 'user-plus', 'Penerimaan murid baru'], ['/portal', 'Portal', 'portal', 'layout-dashboard', 'SIAKAD untuk murid, guru, dan staf']];
+  $('#site-header').innerHTML = `<nav class="navbar" aria-label="Navigasi utama"><div class="container container-wide navbar-inner">
     <a href="/" class="brand brand-mark" aria-label="Kembali ke beranda" data-testid="nav-brand-logo">${`<img class="brand-logo" src="${esc(state.branding?.logo_path || '/assets/logo-sekolah.jpeg')}" alt="Logo SMK Swasta Nila Harapan" loading="eager">`}<span class="brand"><span class="brand-title">${esc('SMK SWASTA NILA HARAPAN')}</span><span class="brand-subtitle">Sekolah Menengah Kejuruan</span></span></a>
-    <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Buka menu utama" aria-expanded="false" data-testid="nav-mobile-toggle">${icon('menu')}</button>
-    <div class="nav-main" id="nav-main"><span class="nav-indicator" aria-hidden="true"></span>${nav.map(([h, l, a, n]) => `<a href="${h}" data-area="${a}" class="${area === a ? 'active' : ''}" data-testid="nav-${a}-link"><span class="step">${n}</span>${l}</a>`).join('')}</div>
+    <div class="nav-main" id="nav-main"><span class="nav-indicator" aria-hidden="true"></span>${nav.map(([h, l, a, ic, hint]) => `<a href="${h}" data-area="${a}" class="${area === a ? 'active' : ''}" data-testid="nav-${a}-link"><span class="nav-ic" aria-hidden="true">${icon(ic)}</span><span class="nav-text"><span class="nav-label">${l}</span><span class="nav-hint">${hint}</span></span></a>`).join('')}</div>
     <div class="nav-actions">${themeMenu()}${u ? `
       <div class="notif-menu" id="notif-menu"><button type="button" class="icon-btn" id="notif-btn" aria-label="Notifikasi${state.unread ? `, ${state.unread} belum dibaca` : ''}" aria-haspopup="true" aria-expanded="false" data-testid="nav-notifications-btn">${icon(state.unread ? 'bell-ring' : 'bell')}<span class="dot" data-testid="nav-unread-count" ${state.unread ? '' : 'hidden'}>${state.unread > 99 ? '99+' : state.unread}</span></button>
         <div class="notif-panel" role="dialog" aria-label="Notifikasi terbaru"><div class="notif-panel-head"><strong>Notifikasi</strong><button type="button" class="btn btn-ghost btn-sm" id="notif-read-all">Tandai dibaca</button></div><div class="notif-panel-list" id="notif-panel-list"><div class="skeleton"></div></div><a class="notif-panel-foot" href="/dashboard/notifikasi">Lihat semua notifikasi ${icon('arrow-right')}</a></div></div>
@@ -165,9 +180,15 @@ function renderHeader(area) {
         <div class="menu" role="menu"><div class="who"><strong>${esc(u.full_name)}</strong><div class="subtle">${esc(u.role_name)}</div></div>
         <a href="/dashboard" data-testid="nav-dashboard-link">${icon('layout-dashboard')} Dashboard</a><a href="/dashboard/akun" data-testid="nav-account-link">${icon('settings')} Pengaturan Akun</a>
         <button id="logout-btn" data-testid="nav-logout-btn">${icon('log-out')} Keluar</button></div></div>`
-    : `<a href="/portal" class="btn btn-primary" data-testid="nav-login-btn">${icon('log-in')}<span class="btn-label">Login</span></a>`}</div></div></nav>`;
-  $('#nav-toggle').onclick = () => { const m = $('#nav-main'); m.classList.toggle('open'); $('#nav-toggle').setAttribute('aria-expanded', m.classList.contains('open')); moveNavIndicator(true); };
-  $$('#nav-main a').forEach((a) => a.addEventListener('click', () => { $('#nav-main').classList.remove('open'); $('#nav-toggle').setAttribute('aria-expanded', 'false'); }));
+    : `<a href="/portal" class="btn btn-primary" data-testid="nav-login-btn">${icon('log-in')}<span class="btn-label">Login</span></a>`}
+      <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Buka menu utama" aria-controls="nav-main" aria-expanded="false" data-testid="nav-mobile-toggle">${icon('menu')}</button></div></div></nav>`;
+  const setNavOpen = (open) => {
+    $('#nav-main').classList.toggle('open', open); document.body.classList.toggle('nav-open', open);
+    $('#nav-toggle').setAttribute('aria-expanded', String(open)); $('#nav-toggle').setAttribute('aria-label', open ? 'Tutup menu utama' : 'Buka menu utama');
+    $('#nav-toggle').innerHTML = icon(open ? 'x' : 'menu'); icons(); moveNavIndicator(true);
+  };
+  $('#nav-toggle').onclick = (e) => { e.stopPropagation(); setNavOpen(!$('#nav-main').classList.contains('open')); };
+  $$('#nav-main a').forEach((a) => a.addEventListener('click', () => setNavOpen(false)));
   const nm = $('#notif-menu');
   if (nm) {
     $('#notif-btn').onclick = async (e) => {
@@ -194,72 +215,111 @@ function renderHeader(area) {
   document.fonts?.ready?.then(() => moveNavIndicator(true));
 }
 
-function subnavActive(path) {
-  const el = $('#subnav');
-  $$('.subnav a[data-path]', el).forEach((a) => {
-    const h = a.dataset.path;
-    const on = a.dataset.match === 'exact' ? path === h : (path === h || (h !== '/' && path.startsWith(h)));
+// Tautan menu yang cocok dengan halaman aktif (detail /berita/slug tetap menandai "Berita & Artikel").
+function activeLink(area, path) {
+  const links = (AREA_MENU[area]?.menu || []).flatMap(([, l]) => l);
+  return links.find(([h]) => h === path) || links.filter(([h]) => h !== '/' && h !== '/spmb' && !h.includes('?') && path.startsWith(`${h}/`)).sort((a, b) => b[0].length - a[0].length)[0] || null;
+}
+function subnavActive(area, path) {
+  const cur = activeLink(area, path);
+  const label = $('#section-current');
+  if (label) label.textContent = cur ? cur[1] : 'Halaman';
+  $$('#ppdb-drawer .menu-link').forEach((a) => {
+    const on = !!cur && a.getAttribute('href') === cur[0];
     a.classList.toggle('active', on);
-    if (on) {
-      a.setAttribute('aria-current', 'page');
-      const box = a.parentElement;
-      if (box && box.scrollWidth > box.clientWidth) box.scrollTo({ left: a.offsetLeft - box.clientWidth / 2 + a.offsetWidth / 2, behavior: motion.reduced() ? 'auto' : 'smooth' });
-    } else a.removeAttribute('aria-current');
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 }
 
+// Bilah sub-fitur: satu tombol menu + posisi halaman saat ini + aksi cepat. Tidak ada tab yang digulir ke samping.
 function renderSubnav(area, path, animate) {
   const el = $('#subnav');
   const spmbPath = path.replace(/^\/ppdb/, '/spmb');
-  if (chrome.subnav === area && (area === 'portal' || el.firstElementChild)) { subnavActive(area === 'ppdb' ? spmbPath : path); return; }
+  const p = area === 'ppdb' ? spmbPath : path;
+  if (chrome.subnav === area && (area === 'portal' || el.firstElementChild)) { subnavActive(area, p); return; }
   chrome.subnav = area;
-  if (area === 'company') {
-    el.innerHTML = `<nav class="subnav company-subnav" aria-label="Menu Company Profile"><div class="container subnav-track">${COMPANY_LINKS.map(([h, l]) => `<a href="${h}" data-path="${h}" data-testid="company-subnav-${h === '/' ? 'beranda' : h.slice(1)}">${l}</a>`).join('')}</div></nav>`;
-  } else if (area === 'ppdb') {
-    el.innerHTML = `<nav class="subnav spmb-subnav" aria-label="Menu SPMB"><div class="container"><button class="ppdb-burger spmb-menu-button" id="ppdb-burger" aria-controls="ppdb-drawer" aria-expanded="false" data-testid="ppdb-hamburger-btn">${icon('menu')}<span>Menu SPMB</span></button>
-      <div class="spmb-tabs subnav-track">${SPMB_TABS.map(([h, l]) => `<a href="${h}" data-path="${h}" data-match="exact">${l}</a>`).join('')}</div></div></nav>`;
-    $('#ppdb-burger').onclick = openDrawer;
+  const cfg = AREA_MENU[area];
+  if (cfg) {
+    const quick = area === 'ppdb'
+      ? `<a class="btn btn-ghost btn-sm" href="/portal?from=spmb">${icon('log-in')}<span>Login pendaftar</span></a><a class="btn btn-primary btn-sm" href="/portal/daftar">${icon('user-plus')}<span>Daftar sekarang</span></a>`
+      : `<a class="btn btn-ghost btn-sm" href="/kontak">${icon('phone')}<span>Kontak</span></a><a class="btn btn-outline btn-sm" href="/spmb">${icon('user-plus')}<span>Info SPMB</span></a>`;
+    el.innerHTML = `<nav class="subnav section-bar ${area === 'ppdb' ? 'spmb-subnav' : 'company-subnav'}" aria-label="Menu ${cfg.title}"><div class="container container-wide section-bar-inner">
+      <button type="button" class="section-menu-btn" id="section-menu-btn" aria-controls="ppdb-drawer" aria-expanded="false" aria-haspopup="dialog" data-testid="${area === 'ppdb' ? 'ppdb-hamburger-btn' : 'company-menu-btn'}">
+        <span class="smb-ic" aria-hidden="true">${icon('layout-grid')}</span><span class="smb-text"><small>Menu</small><strong>${cfg.title}</strong></span>${icon('chevron-down')}</button>
+      <div class="section-crumb"><span class="sc-area">${cfg.title}</span>${icon('chevron-right')}<span class="sc-page" id="section-current" aria-live="polite">—</span></div>
+      <div class="section-quick">${quick}</div></div></nav>`;
+    $('#section-menu-btn').onclick = openDrawer;
   } else el.innerHTML = '';
-  subnavActive(area === 'ppdb' ? spmbPath : path);
+  subnavActive(area, p);
   icons();
   const nav = el.firstElementChild;
   if (nav && animate && !motion.reduced()) { nav.classList.add('subnav-in'); setTimeout(() => nav.classList.remove('subnav-in'), 500); }
 }
 
-async function renderDrawerContent(path) {
-  const spmbPath = path.replace(/^\/ppdb/, '/spmb');
+// Isi drawer menu (Profil Sekolah atau SPMB): grup tautan berikon + keterangan, pencarian cepat, dan aksi.
+async function renderDrawerContent(area, path) {
+  const p = path.replace(/^\/ppdb/, '/spmb');
   const drawer = $('#ppdb-drawer');
-  if (chrome.drawer === 'ppdb' && drawer.querySelector('.drawer-body')) {
-    $$('.drawer-body a', drawer).forEach((a) => a.classList.toggle('active', a.getAttribute('href') === spmbPath));
-    return;
-  }
-  chrome.drawer = 'ppdb';
-  let status = '';
-  try {
-    const d = (await api('/admissions/public')).data;
-    status = d.period ? `<div class="caption">Tahun Ajaran ${esc(d.period.academic_year)}</div><strong>${d.registration_open ? 'Pendaftaran sedang dibuka' : 'Pendaftaran belum/tidak dibuka'}</strong>` : '<strong>Belum ada periode penerimaan</strong>';
-  } catch { status = '<strong>Status pendaftaran tidak tersedia</strong>'; }
-  drawer.innerHTML = `<div class="drawer-head"><strong>Menu SPMB</strong><button class="icon-btn" id="drawer-close" aria-label="Tutup menu SPMB" data-testid="ppdb-drawer-close-btn">${icon('x')}</button></div>
-    <div class="drawer-body"><div class="drawer-status" data-testid="ppdb-drawer-status">${status}</div>
-    ${SPMB_LINKS.map(([h, l, ic], i) => `${i === 10 ? '<div class="drawer-sep"></div>' : ''}<a href="${h}" class="${h === spmbPath ? 'active' : ''}" data-testid="ppdb-menu-${h === '/spmb' ? 'beranda' : h.includes('from=spmb') ? 'login' : h.includes('/daftar') ? 'registrasi' : h.split('/').pop()}">${icon(ic)} ${esc(l)}</a>`).join('')}</div>`;
-  $('#drawer-close').onclick = closeDrawer;
-  $$('.drawer-body a', drawer).forEach((a) => a.addEventListener('click', () => { if ($('#ppdb-drawer').classList.contains('open')) closeDrawer(true); }));
+  const cfg = AREA_MENU[area];
+  if (!cfg) { chrome.drawer = ''; return; }
+  if (chrome.drawer === area && drawer.querySelector('.drawer-body')) { subnavActive(area, p); return; }
+  chrome.drawer = area;
+  drawer.setAttribute('aria-label', `Menu ${cfg.title}`);
+  drawer.setAttribute('role', 'dialog');
+  const logo = esc(state.branding?.logo_path || '/assets/logo-sekolah.jpeg');
+  const groups = cfg.menu.map(([g, links]) => `<section class="menu-group" data-menu-group><h4>${esc(g)}</h4><div class="menu-links">${links.map(([h, l, ic, d]) => `<a href="${h}" class="menu-link" data-testid="${menuTestId(area, h)}" data-search="${esc(`${l} ${d}`.toLowerCase())}"><span class="menu-ic" aria-hidden="true">${icon(ic)}</span><span class="menu-txt"><strong>${esc(l)}</strong><small>${esc(d)}</small></span>${icon('chevron-right')}</a>`).join('')}</div></section>`).join('');
+  const foot = area === 'ppdb'
+    ? `<a class="menu-cta" href="/portal/daftar"><span>${icon('user-plus')}</span><div><strong>Daftar sebagai calon murid</strong><small>Buat akun lalu lengkapi formulir</small></div></a>`
+    : `<a class="menu-cta" href="/spmb"><span>${icon('user-plus')}</span><div><strong>Penerimaan Murid Baru</strong><small>Informasi SPMB & pendaftaran daring</small></div></a><a class="menu-cta is-alt" href="/portal"><span>${icon('log-in')}</span><div><strong>Portal SIAKAD</strong><small>Masuk untuk murid, guru, dan staf</small></div></a>`;
+  drawer.innerHTML = `<div class="drawer-head"><div class="drawer-brand"><img src="${logo}" alt=""><div><small>Menu</small><strong>${cfg.title}</strong></div></div><button class="icon-btn" id="drawer-close" aria-label="Tutup menu ${cfg.title}" data-testid="ppdb-drawer-close-btn">${icon('x')}</button></div>
+    <div class="drawer-search"><label class="sr-only" for="drawer-q">Cari menu</label>${icon('search')}<input id="drawer-q" type="search" class="input" placeholder="Cari menu ${cfg.title}…" autocomplete="off"></div>
+    <div class="drawer-body">${area === 'ppdb' ? '<div class="drawer-status" data-testid="ppdb-drawer-status"><strong>Memuat status pendaftaran…</strong></div>' : ''}${groups}<p class="subtle menu-empty" hidden>Menu tidak ditemukan.</p></div>
+    <div class="drawer-foot">${foot}</div>`;
+  $('#drawer-close').onclick = () => closeDrawer();
+  $$('a', drawer).forEach((a) => a.addEventListener('click', () => { if (drawer.classList.contains('open')) closeDrawer(true); }));
+  $('#drawer-q').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase(); let shown = 0;
+    $$('[data-menu-group]', drawer).forEach((g) => { let n = 0; $$('.menu-link', g).forEach((a) => { const on = !q || a.dataset.search.includes(q); a.hidden = !on; if (on) n += 1; }); g.hidden = !n; shown += n; });
+    $('.menu-empty', drawer).hidden = shown > 0;
+  };
+  subnavActive(area, p);
   applySystemConfig();
   icons();
+  if (area === 'ppdb') {
+    let status = '';
+    try {
+      const d = (await api('/admissions/public')).data;
+      status = d.period ? `<div class="caption">Tahun Ajaran ${esc(d.period.academic_year)}</div><strong><span class="live-dot ${d.registration_open ? 'is-on' : ''}"></span>${d.registration_open ? 'Pendaftaran sedang dibuka' : 'Pendaftaran belum/tidak dibuka'}</strong>` : '<strong>Belum ada periode penerimaan</strong>';
+    } catch { status = '<strong>Status pendaftaran tidak tersedia</strong>'; }
+    const box = drawer.querySelector('[data-testid="ppdb-drawer-status"]'); if (box) box.innerHTML = status;
+  }
 }
 
 let lastFocus = null;
 function openDrawer() {
   lastFocus = document.activeElement;
-  $('#ppdb-drawer').classList.add('open'); $('#ppdb-drawer').setAttribute('aria-hidden', 'false'); $('#overlay').classList.add('open');
-  const b = $('#ppdb-burger'); if (b) b.setAttribute('aria-expanded', 'true');
-  setTimeout(() => { const f = $('#ppdb-drawer a, #ppdb-drawer button'); if (f) f.focus(); }, 50);
+  const d = $('#ppdb-drawer');
+  d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); d.removeAttribute('inert'); $('#overlay').classList.add('open');
+  document.body.classList.add('drawer-open');
+  const b = $('#section-menu-btn'); if (b) b.setAttribute('aria-expanded', 'true');
+  setTimeout(() => { const f = d.querySelector('.menu-link.active') || d.querySelector('#drawer-q') || d.querySelector('a, button'); if (f) f.focus({ preventScroll: true }); f?.scrollIntoView?.({ block: 'nearest' }); }, 60);
 }
 export function closeDrawer(skipFocus) {
-  $('#ppdb-drawer').classList.remove('open'); $('#ppdb-drawer').setAttribute('aria-hidden', 'true'); $('#overlay').classList.remove('open');
-  const b = $('#ppdb-burger'); if (b) b.setAttribute('aria-expanded', 'false');
+  const d = $('#ppdb-drawer');
+  d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); d.setAttribute('inert', ''); $('#overlay').classList.remove('open');
+  document.body.classList.remove('drawer-open');
+  const b = $('#section-menu-btn'); if (b) b.setAttribute('aria-expanded', 'false');
   if (lastFocus && skipFocus !== true) lastFocus.focus();
 }
+// Fokus tetap di dalam drawer saat terbuka (Tab/Shift+Tab berputar).
+document.addEventListener('keydown', (e) => {
+  const d = $('#ppdb-drawer');
+  if (e.key !== 'Tab' || !d?.classList.contains('open')) return;
+  const items = [...d.querySelectorAll('a:not([hidden]), button, input')].filter((x) => x.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0]; const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function renderFooter(path) {
   const sig = path.startsWith('/dashboard') ? 'none' : `full|${state.branding?.updated_at || ''}`;
@@ -273,7 +333,7 @@ function renderFooter(path) {
       <p class="footer-statement">${esc(statement)}</p></div>
     <div class="cols">
       <div class="footer-contact"><h4>Kontak Sekolah</h4><p>${icon('map-pin')}<span>${esc(b.address || 'Jl. Binjai Km 11,2, Mulyorejo, Sunggal, Deli Serdang, Sumatera Utara')}</span></p>${b.phone ? `<p>${icon('phone')}<span>Telepon: ${esc(b.phone)}</span></p>` : ''}${b.email ? `<p>${icon('mail')}<span>Email: ${esc(b.email)}</span></p>` : ''}</div>
-      <div><h4>Company Profile</h4><ul><li><a href="/identitas">Identitas Sekolah</a></li><li><a href="/program-keahlian">Program Keahlian</a></li><li><a href="/berita">Berita</a></li><li><a href="/kontak">Kontak</a></li></ul></div>
+      <div><h4>Profil Sekolah</h4><ul><li><a href="/identitas">Identitas Sekolah</a></li><li><a href="/program-keahlian">Program Keahlian</a></li><li><a href="/berita">Berita</a></li><li><a href="/kontak">Kontak</a></li></ul></div>
       <div><h4>SPMB</h4><ul><li><a href="/spmb">Beranda SPMB</a></li><li><a href="/spmb/persyaratan">Persyaratan</a></li><li><a href="/spmb/jadwal">Jadwal</a></li><li><a href="/portal/daftar">Registrasi</a></li></ul></div>
       <div><h4>Portal</h4><ul><li><a href="/portal">Login</a></li><li><a href="/portal/lupa-sandi">Pemulihan Kata Sandi</a></li><li><a href="/portal#bantuan">Bantuan Akses</a></li></ul></div>
     </div><div class="bottom"><span>© ${new Date().getFullYear()} ${esc('SMK SWASTA NILA HARAPAN')}</span><span>${esc(b.footer_text || 'Data pribadi dikelola sesuai ketentuan perlindungan data pribadi yang berlaku di Indonesia.')}</span></div></div></div>`;
@@ -348,7 +408,8 @@ export async function render() {
   renderHeader(area);
   renderSubnav(area, path, !initial && areaChanged);
   renderFooter(path);
-  if (area === 'ppdb') renderDrawerContent(path); else chrome.drawer = '';
+  if (AREA_MENU[area]) renderDrawerContent(area, path); else chrome.drawer = '';
+  if ($('#ppdb-drawer').classList.contains('open')) closeDrawer(true);
   refreshUnread();
 
   let revealed = false;
@@ -391,6 +452,7 @@ document.addEventListener('click', (e) => {
   const um = $('#user-menu'); if (um && !um.contains(e.target)) um.classList.remove('open');
   const nm = $('#notif-menu'); if (nm && !nm.contains(e.target)) nm.classList.remove('open');
   const tm = $('#theme-menu'); if (tm && !tm.contains(e.target)) tm.classList.remove('open');
+  const nmain = $('#nav-main'); if (nmain?.classList.contains('open') && !nmain.contains(e.target) && !e.target.closest('#nav-toggle')) $('#nav-toggle')?.click();
   const a = e.target.closest('a');
   if (!a || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
   const href = a.getAttribute('href');
@@ -410,6 +472,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if ($('#ppdb-drawer').classList.contains('open')) closeDrawer();
+  if ($('#nav-main')?.classList.contains('open')) $('#nav-toggle')?.click();
   $('#notif-menu')?.classList.remove('open'); $('#user-menu')?.classList.remove('open'); $('#theme-menu')?.classList.remove('open');
 });
 // Header tetap terlihat saat menggulir; bayangan halus muncul setelah halaman digulir.
@@ -419,6 +482,8 @@ window.addEventListener('resize', () => { if (!resizeRaf) resizeRaf = requestAni
 $('#overlay').addEventListener('click', () => closeDrawer());
 window.addEventListener('popstate', render);
 
+// Semua modul sudah termuat dan dievaluasi: matikan penjaga layar kosong (lihat /js/boot-guard.js).
+window.SiakadBoot?.ready();
 loadMe().then(render);
 
 // Tombol cetak halaman (pengganti onclick inline yang diblokir Content-Security-Policy).

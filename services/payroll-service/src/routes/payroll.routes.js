@@ -24,9 +24,18 @@ const parseJson = (v, fallback) => { if (v == null) return fallback; if (typeof 
 
 async function ownEmployee(userId, conn) {
   return one(`SELECT t.id, t.full_name, t.employee_number, t.teacher_code, t.nip, t.nuptk, t.employment_type, t.bank_name, t.bank_account_name, t.bank_account_number,
-      u.position_name, u.employee_code
+      u.position_name, u.employee_code,
+      EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=t.user_id AND r.code='guru') AS is_teacher,
+      EXISTS (SELECT 1 FROM teaching_assignments ta WHERE ta.teacher_record_id=t.id) AS has_assignments
     FROM teacher_records t JOIN users u ON u.id=t.user_id WHERE t.user_id=? AND t.employment_status='active'`, [userId], conn);
 }
+// Slip milik pegawai terlihat sejak periode dihitung TU. Hanya periode disetujui/dibayar yang resmi; draf dan
+// menunggu persetujuan ditampilkan sebagai pratinjau (angka masih dapat berubah) dan dicetak bertanda air.
+const SELF_SLIP_STATUSES = ['draft', 'pending_approval', 'approved', 'paid'];
+const SELF_SLIP_SQL = SELF_SLIP_STATUSES.map((v) => `'${v}'`).join(','); // konstanta tetap, aman disisipkan
+const isFinalSlip = (status) => status === 'approved' || status === 'paid';
+const selfEmployee = (me) => ({ ...me, is_teacher: !!Number(me.is_teacher), has_assignments: !!Number(me.has_assignments),
+  bank_account_number: me.bank_account_number ? `••••${String(me.bank_account_number).slice(-4)}` : null });
 async function getPeriod(id, conn) {
   const period = await one('SELECT * FROM teacher_payroll_periods WHERE id=?', [id], conn);
   if (!period) throw new HttpError(404, 'Periode penggajian tidak ditemukan.', 'PAYROLL_PERIOD_NOT_FOUND');
@@ -270,8 +279,9 @@ router.get('/periods', asyncHandler(async (req, res) => {
   }
   const me = await ownEmployee(req.user.id);
   if (!me) throw new HttpError(403, 'Akses data honor ditolak.', 'FORBIDDEN');
-  res.json({ data: await query(`SELECT p.id AS period_id, p.name, p.starts_on, p.ends_on, p.status, d.net_amount, d.gross_amount
-    FROM teacher_payroll_periods p JOIN teacher_payroll_details d ON d.period_id=p.id WHERE d.teacher_record_id=? AND p.status IN ('approved','paid') ORDER BY p.starts_on DESC`, [me.id]) });
+  const own = await query(`SELECT p.id AS period_id, p.name, p.starts_on, p.ends_on, p.status, d.net_amount, d.gross_amount
+    FROM teacher_payroll_periods p JOIN teacher_payroll_details d ON d.period_id=p.id WHERE d.teacher_record_id=? AND p.status IN (${SELF_SLIP_SQL}) ORDER BY p.starts_on DESC`, [me.id]);
+  res.json({ data: own.map((r) => ({ ...r, is_final: isFinalSlip(r.status) })) });
 }));
 
 router.post('/periods', requirePerm('honor.manage'), asyncHandler(async (req, res) => {
@@ -376,7 +386,7 @@ router.get('/periods/:id(\\d+)/details', asyncHandler(async (req, res) => {
   let teacherFilter = null;
   if (!manager) {
     const me = await ownEmployee(req.user.id);
-    if (!me || !['approved', 'paid'].includes(period.status)) throw new HttpError(403, 'Rincian honor belum tersedia untuk akun ini.', 'FORBIDDEN');
+    if (!me || !SELF_SLIP_STATUSES.includes(period.status)) throw new HttpError(403, 'Rincian honor belum tersedia untuk akun ini.', 'FORBIDDEN');
     teacherFilter = me.id;
   }
   const rows = await query(`SELECT d.*, t.full_name, t.employee_number, t.nip, t.teacher_code, t.employment_type, t.bank_name, t.bank_account_name, t.bank_account_number, u.position_name
@@ -435,15 +445,19 @@ router.get('/me/overview', requirePerm('honor.self'), asyncHandler(async (req, r
     query(`SELECT DATE_FORMAT(honor_date,'%Y-%m') AS month, SUM(amount) AS amount, SUM(payable_jp) AS jp, SUM(deduction_jp) AS deduction_jp FROM teacher_daily_honor
       WHERE teacher_record_id=? AND honor_date>=DATE_SUB(?, INTERVAL 5 MONTH) AND honor_date<=? GROUP BY DATE_FORMAT(honor_date,'%Y-%m') ORDER BY month`, [me.id, from, to]),
     query(`SELECT p.id AS period_id, p.name, p.starts_on, p.ends_on, p.status, p.paid_at, d.net_amount, d.gross_amount, d.teaching_amount, d.allowance_amount, d.deduction_amount
-      FROM teacher_payroll_periods p JOIN teacher_payroll_details d ON d.period_id=p.id WHERE d.teacher_record_id=? AND p.status IN ('approved','paid') ORDER BY p.starts_on DESC LIMIT 24`, [me.id]),
+      FROM teacher_payroll_periods p JOIN teacher_payroll_details d ON d.period_id=p.id WHERE d.teacher_record_id=? AND p.status IN (${SELF_SLIP_SQL}) ORDER BY p.starts_on DESC LIMIT 24`, [me.id]),
   ]);
   const seen = new Set(); const current = rates.filter((r) => { if (seen.has(r.code)) return false; seen.add(r.code); return true; });
   const sum = (k, f = () => true) => r2(daily.filter(f).reduce((a, h) => a + num(h[k]), 0));
   const monthlyEarn = r2(current.filter((c) => c.basis === 'monthly' && c.kind === 'earning').reduce((a, c) => a + num(c.amount), 0));
   const monthlyDeduct = r2(current.filter((c) => c.basis === 'monthly' && c.kind === 'deduction').reduce((a, c) => a + num(c.amount), 0));
   const teaching = sum('amount');
+  // Mode gaji saja (mis. kepala sekolah): tidak memiliki tarif honor per JP dan tidak memiliki penugasan mengajar.
+  const employee = selfEmployee(me);
+  const hasJpRate = !!(await one(`SELECT 1 AS ok FROM employee_pay_rates r JOIN payroll_components c ON c.id=r.component_id WHERE r.teacher_record_id=? AND c.code='HONOR_JP' AND r.status='active' LIMIT 1`, [me.id]));
+  employee.salary_only = !hasJpRate && !employee.has_assignments && !daily.some((h) => num(h.payable_jp) > 0 || num(h.scheduled_jp) > 0);
   res.json({ data: {
-    employee: { ...me, bank_account_number: me.bank_account_number ? `••••${String(me.bank_account_number).slice(-4)}` : null },
+    employee,
     month, from, to, today: now.date,
     rates: current,
     daily: daily.map((h) => ({ ...h, breakdown_json: parseJson(h.breakdown_json, null) })),
@@ -451,7 +465,7 @@ router.get('/me/overview', requirePerm('honor.self'), asyncHandler(async (req, r
       late_days: daily.filter((h) => num(h.deduction_jp) > 0).length, teaching_days: daily.filter((h) => num(h.payable_jp) > 0).length, rate_missing: daily.some((h) => Number(h.rate_missing) && num(h.approved_jp) > 0),
       monthly_earnings: monthlyEarn, monthly_deductions: monthlyDeduct, estimated_net: r2(Math.max(0, teaching + monthlyEarn - monthlyDeduct)) },
     trend: trend.map((t) => ({ month: t.month, amount: num(t.amount), jp: num(t.jp), deduction_jp: num(t.deduction_jp) })),
-    slips,
+    slips: slips.map((r) => ({ ...r, is_final: isFinalSlip(r.status) })),
   } });
 }));
 
@@ -461,21 +475,21 @@ router.get('/me/payslips', requirePerm('honor.self'), asyncHandler(async (req, r
   const rows = await query(`SELECT p.id AS period_id, p.name, p.starts_on, p.ends_on, p.status, p.paid_at, p.payment_reference,
       d.teaching_jp, d.deduction_jp, d.late_days, d.teaching_amount, d.allowance_amount, d.deduction_amount, d.gross_amount, d.net_amount, d.components_json
     FROM teacher_payroll_periods p JOIN teacher_payroll_details d ON d.period_id=p.id
-    WHERE d.teacher_record_id=? AND p.status IN ('approved','paid') ORDER BY p.starts_on DESC`, [me.id]);
-  res.json({ data: rows.map((r) => ({ ...r, components_json: parseJson(r.components_json, []) })) });
+    WHERE d.teacher_record_id=? AND p.status IN (${SELF_SLIP_SQL}) ORDER BY p.starts_on DESC`, [me.id]);
+  res.json({ data: rows.map((r) => ({ ...r, is_final: isFinalSlip(r.status), components_json: parseJson(r.components_json, []) })) });
 }));
 
 router.get('/me/payslips/:periodId(\\d+)', requirePerm('honor.self'), asyncHandler(async (req, res) => {
   const me = await ownEmployee(req.user.id);
   if (!me) throw new HttpError(403, 'Akun ini belum terhubung ke data pegawai aktif.', 'EMPLOYEE_NOT_LINKED');
   const period = await getPeriod(Number(req.params.periodId));
-  if (!['approved', 'paid'].includes(period.status)) throw new HttpError(403, 'Slip belum tersedia.', 'PAYSLIP_NOT_READY');
+  if (!SELF_SLIP_STATUSES.includes(period.status)) throw new HttpError(403, 'Slip belum tersedia.', 'PAYSLIP_NOT_READY');
   const detail = await one('SELECT * FROM teacher_payroll_details WHERE period_id=? AND teacher_record_id=?', [period.id, me.id]);
   if (!detail) throw new HttpError(404, 'Anda tidak tercantum pada periode ini.', 'PAYSLIP_NOT_FOUND');
   const daily = await query(`SELECT DATE_FORMAT(honor_date,'%Y-%m-%d') AS honor_date, approved_jp, deduction_jp, payable_jp, rate_per_jp, amount FROM teacher_daily_honor
     WHERE teacher_record_id=? AND payroll_period_id=? ORDER BY honor_date`, [me.id, period.id]);
-  res.json({ data: { period: { id: period.id, name: period.name, starts_on: period.starts_on, ends_on: period.ends_on, status: period.status, paid_at: period.paid_at, payment_reference: period.payment_reference, admin_approved_at: period.admin_approved_at },
-    employee: { ...me, bank_account_number: me.bank_account_number ? `••••${String(me.bank_account_number).slice(-4)}` : null },
+  res.json({ data: { period: { id: period.id, name: period.name, starts_on: period.starts_on, ends_on: period.ends_on, status: period.status, paid_at: period.paid_at, payment_reference: period.payment_reference, admin_approved_at: period.admin_approved_at, is_final: isFinalSlip(period.status) },
+    employee: selfEmployee(me),
     detail: { ...detail, components_json: parseJson(detail.components_json, []) }, daily } });
 }));
 

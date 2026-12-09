@@ -127,14 +127,14 @@ sehingga deploy ulang satu layanan tidak mengganggu layanan lain.
 
 ## 6. Kepemilikan data
 
-Semua layanan masih memakai **satu skema MySQL** (119 tabel). Setiap tabel punya tepat **satu layanan pemilik**,
+Semua layanan masih memakai **satu skema MySQL** (120 tabel). Setiap tabel punya tepat **satu layanan pemilik**,
 satu-satunya yang boleh menulisnya langsung. Peta resminya ada di `database/table-ownership.json` dan ditegakkan
 oleh `npm run check:boundaries` (aturan 6 & 7, §4). Daftar tabel per layanan juga ada di README masing-masing layanan.
 
 | Layanan | Jumlah tabel | Contoh |
 |---|---|---|
 | `identity-service` | 15 | `admin_workspace_credentials`, `admin_workspace_recovery`, `audit_logs`, `backup_records`, `notifications`, `password_reset_tokens`, … |
-| `cms-service` | 11 | `announcements`, `news_articles`, `school_achievements`, `school_branding`, `school_events`, `school_extracurriculars`, … |
+| `cms-service` | 12 | `announcements`, `news_articles`, `school_achievements`, `school_branding`, `school_events`, `spmb_yearly_stats`, … |
 | `admissions-service` | 19 | `admission_paths`, `admission_periods`, `admission_quotas`, `admission_stages`, `applicant_education`, `applicant_guardians`, … |
 | `academic-service` | 40 | `academic_years`, `attendance_records`, `attendance_revision_requests`, `attendance_sessions`, `class_homeroom_assignments`, `class_schedules`, … |
 | `assessment-service` | 14 | `assessment_periods`, `assessment_scores`, `assessment_submissions`, `erapor_objectives`, `erapor_period_settings`, `erapor_results`, … |

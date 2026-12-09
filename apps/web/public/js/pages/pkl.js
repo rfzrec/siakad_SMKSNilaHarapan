@@ -1,6 +1,6 @@
 // PKL/Prakerin berbasis kunjungan guru pembina (Kartu Kunjungan Prakerin digital).
 import { api, state } from '../api.js';
-import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog } from '../ui.js';
+import { esc, icon, icons, $, toast, empty, withLoading, confirmDialog, fmtDate, fmtDateTime, pageHead, kpi, chip, openModal, todayJakarta, formDialog, printDocument } from '../ui.js';
 
 const VS = { present: ['Hadir', 'ok'], absent: ['Tidak hadir (absen)', 'bad'], sick: ['Sakit', 'warn'], permission: ['Izin', 'info'] };
 const VSTATUS = { submitted: ['Menunggu verifikasi', 'warn'], verified: ['Terverifikasi', 'ok'], returned: ['Dikembalikan', 'bad'] };
@@ -20,14 +20,7 @@ function visitCardHtml(d, branding = state.branding || {}) {
     <div class="signatures"><div><span>Diketahui oleh,<br>Pembimbing Instansi</span><strong>${esc(v.industry_mentor_name || '(...........................)')}</strong></div><div><span>Sunggal, ${fmtDate(v.visit_date)}<br>Pembimbing Sekolah</span><strong>${esc(v.teacher_name)}</strong></div></div>
     <p class="subtle">Status digital: ${VSTATUS[v.status]?.[0] || v.status}${v.verifier_name ? ` oleh ${esc(v.verifier_name)} (${fmtDateTime(v.verified_at)})` : ''}</p></div>`;
 }
-function printHtml(title, html) {
-  // Jendela cetak dibuat dari asal yang sama; skrip inline tidak dipakai agar tetap sesuai CSP.
-  const w = window.open('', '_blank', 'width=900,height=1000');
-  if (!w) { toast('Izinkan pop-up untuk mencetak dokumen.', 'error'); return; }
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="/css/app.css"></head><body class="print-body">${html}</body></html>`);
-  w.document.close();
-  setTimeout(() => { try { w.focus(); w.print(); } catch { /* pengguna dapat mencetak manual */ } }, 600);
-}
+function printHtml(title, html) { return printDocument(title, html); }
 async function showVisit(id, { onReview } = {}) {
   const d = (await api(`/pkl/visits/${id}`)).data;
   const dlg = openModal(`Kartu Kunjungan · ${d.visit.industry_name}`, `${visitCardHtml(d)}

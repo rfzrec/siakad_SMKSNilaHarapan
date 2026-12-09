@@ -159,7 +159,7 @@ system.get('/overview', requirePerm('system.monitor'), asyncHandler(async (req, 
   const started = Date.now();
   let dbOk = true;
   try { await pool.query('SELECT 1'); } catch { dbOk = false; }
-  const [byRole, authActivity, errors, backup, auditSummary, sessions, integration, emailCounts, emailRecent, bugSummary] = await Promise.all([
+  const [byRole, authActivity, errors, backup, auditSummary, sessions, integration, emailCounts, emailRecent, bugSummary, accounts] = await Promise.all([
     query('SELECT r.name AS k, COUNT(ur.user_id) AS n FROM roles r LEFT JOIN user_roles ur ON ur.role_id = r.id GROUP BY r.id ORDER BY r.id'),
     query(`SELECT action AS k, COUNT(*) AS n FROM audit_logs WHERE action LIKE 'auth.%' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) GROUP BY action`),
     query('SELECT * FROM system_error_logs ORDER BY id DESC LIMIT 10'),
@@ -172,6 +172,8 @@ system.get('/overview', requirePerm('system.monitor'), asyncHandler(async (req, 
     query(`SELECT n.id, n.type, n.email_status, n.email_attempts, n.email_error, n.email_sent_at, n.created_at, u.email FROM notifications n JOIN users u ON u.id = n.user_id
       WHERE n.email_status <> 'skipped' ORDER BY n.id DESC LIMIT 15`),
     query(`SELECT implementation_status AS k, COUNT(*) AS n FROM system_bug_findings GROUP BY implementation_status`),
+    // Jumlah akun unik (bukan jumlah penugasan role) beserta yang masih aktif.
+    one('SELECT COUNT(*) AS total, COALESCE(SUM(is_active = 1), 0) AS active FROM users'),
   ]);
   const settings = await getRuntimeSettings();
   let siakad = { status: 'not_configured', note: 'Endpoint SIAKAD eksternal belum dikonfigurasi.' };
@@ -189,6 +191,7 @@ system.get('/overview', requirePerm('system.monitor'), asyncHandler(async (req, 
     maintenance_notice: settings.maintenance_notice,
     support_contact_note: settings.support_contact_note,
     integration, byRole, authActivity, errors, backup, auditSummary, bugSummary, active_sessions: Number(sessions.n),
+    accounts: { total: Number(accounts.total), active: Number(accounts.active) },
   } });
 }));
 

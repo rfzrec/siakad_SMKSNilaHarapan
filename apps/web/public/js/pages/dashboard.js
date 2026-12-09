@@ -1,5 +1,6 @@
 import { api, state, loadMe } from '../api.js';
-import { esc, icon, icons, $, fmtDateTime, empty, stat, formFields, readForm, showErrors, withLoading, toast, badge, STAGE_LABEL, fmtDate, confirmDialog, formDialog, kpi, chip, attachPasswordToggles, pageHead } from '../ui.js';
+import { esc, icon, icons, $, fmtDateTime, empty, stat, formFields, readForm, showErrors, withLoading, toast, badge, STAGE_LABEL, fmtDate, confirmDialog, formDialog, kpi, chip, attachPasswordToggles, pageHead,
+  todayJakarta, donut, legend, meter, sparkline, stackBar, barList, rosterWidget, renderChart, miniStat, DAY_LONG, longDateJakarta, pctText, avatarInner, avatarSrc, pickAvatar } from '../ui.js';
 import { errorPage, navigate, refreshUnread } from '../main.js';
 import * as applicant from './applicant.js';
 import * as staff from './staff.js';
@@ -29,10 +30,10 @@ const COMMON = [['notifikasi', 'Notifikasi', 'bell', 'Akun'], ['akun', 'Pengatur
 // Sekolah); Kepala Sekolah tidak melakukan presensi dan dashboard Kepala Yayasan digabung ke Kepala Sekolah.
 const MENUS = {
   applicantPortal: [['', 'Ringkasan SPMB', 'layout-dashboard', 'SPMB'], ['formulir', 'Formulir Pendaftaran', 'file-pen', 'SPMB'], ['bukti', 'Bukti Pendaftaran', 'printer', 'SPMB'], ['hasil', 'Hasil Seleksi', 'award', 'SPMB'], ['daftar-ulang', 'Daftar Ulang', 'clipboard-check', 'SPMB'], ...COMMON],
-  school_leader: [['', 'Ringkasan Kepala Sekolah', 'layout-dashboard', 'Pemantauan'], ['kehadiran', 'Kehadiran Guru & Murid', 'calendar-check', 'Pemantauan'], ['rekap-absensi', 'Rekap Absensi Bulanan', 'calendar-range', 'Pemantauan'], ['buku-induk', 'Buku Induk Murid', 'book-user', 'Pemantauan'], ['monitoring-akademik', 'Monitoring Akademik', 'gauge', 'Pemantauan'], ['pembinaan', 'Pembinaan Siswa', 'heart-handshake', 'Pemantauan'], ['keuangan', 'Monitoring Keuangan', 'wallet', 'Pemantauan'], ['sarpras', 'Sarana & Prasarana', 'package', 'Pemantauan'], ['program-kerja', 'Program Kerja', 'list-checks', 'Program kerja'], ['surat', 'Surat & Disposisi', 'mail', 'Administrasi'], ['rapat', 'Rapat & Notulen', 'users', 'Administrasi'], ['slip-gaji', 'Slip Gaji Saya', 'receipt', 'Administrasi'], ...COMMON],
-  siswa: [['', 'Ringkasan Akademik', 'layout-dashboard', 'Akademik'], ['presensi-saya', 'Presensi Saya', 'calendar-check', 'Akademik'], ['monitoring-nilai', 'Monitoring Nilai', 'line-chart', 'Akademik'], ['rapor-saya', 'Rapor Saya', 'file-text', 'Akademik'], ['pkl-saya', 'PKL Saya', 'briefcase-business', 'Akademik'], ['revisi-presensi', 'Revisi Presensi', 'history', 'Akademik'], ['tagihan', 'Tagihan & Pembayaran', 'receipt', 'Layanan'], ['bantuan', 'Bantuan Pendidikan', 'hand-coins', 'Layanan'], ...COMMON],
-  guru: [['', 'Ringkasan Guru', 'layout-dashboard', 'Mengajar'], ['absensi', 'Jadwal & Presensi Murid', 'clipboard-check', 'Mengajar'], ['checkin', 'Presensi Guru', 'scan-face', 'Mengajar'], ['nilai', 'Input Nilai Rapor', 'book-open-check', 'Mengajar'], ['revisi-presensi', 'Revisi Presensi', 'history', 'Mengajar'], ['pkl', 'Kunjungan PKL', 'briefcase-business', 'Tugas tambahan'], ['honor', 'Honor & Slip Gaji', 'wallet', 'Tugas tambahan'], ['pembinaan', 'Pembinaan Siswa', 'heart-handshake', 'Tugas tambahan'], ['disposisi', 'Disposisi Surat', 'mail-check', 'Layanan'], ['notulen', 'Notulen Rapat', 'file-text', 'Layanan'], ['lapor-kerusakan', 'Lapor Kerusakan', 'wrench', 'Layanan'], ...COMMON],
-  admin: [['', 'Ringkasan Sekolah', 'layout-dashboard', 'Admin Sekolah'], ['workspaces', 'Ruang Kerja', 'lock-keyhole', 'Admin Sekolah'], ['slip-gaji', 'Slip Gaji Saya', 'receipt', 'Admin Sekolah'], ...COMMON],
+  school_leader: [['', 'Ringkasan Kepala Sekolah', 'layout-dashboard', 'Pemantauan'], ['kehadiran', 'Kehadiran Guru & Murid', 'calendar-check', 'Pemantauan'], ['rekap-absensi', 'Rekap Absensi Bulanan', 'calendar-range', 'Pemantauan'], ['buku-induk', 'Buku Induk Murid', 'book-user', 'Pemantauan'], ['monitoring-akademik', 'Monitoring Akademik', 'gauge', 'Pemantauan'], ['pembinaan', 'Pembinaan Siswa', 'heart-handshake', 'Pemantauan'], ['keuangan', 'Monitoring Keuangan', 'wallet', 'Pemantauan'], ['sarpras', 'Sarana & Prasarana', 'package', 'Pemantauan'], ['program-kerja', 'Program Kerja', 'list-checks', 'Program kerja'], ['surat', 'Surat & Disposisi', 'mail', 'Administrasi'], ['rapat', 'Rapat & Notulen', 'users', 'Administrasi'], ['slip-gaji', 'Gaji & Slip Gaji', 'wallet', 'Administrasi'], ...COMMON],
+  siswa: [['', 'Ringkasan Akademik', 'layout-dashboard', 'Akademik'], ['roster', 'Roster Kelas', 'calendar-range', 'Akademik'], ['presensi-saya', 'Presensi Saya', 'calendar-check', 'Akademik'], ['monitoring-nilai', 'Monitoring Nilai', 'line-chart', 'Akademik'], ['rapor-saya', 'Rapor Saya', 'file-text', 'Akademik'], ['pkl-saya', 'PKL Saya', 'briefcase-business', 'Akademik'], ['revisi-presensi', 'Revisi Presensi', 'history', 'Akademik'], ['tagihan', 'Tagihan & Pembayaran', 'receipt', 'Layanan'], ['bantuan', 'Bantuan Pendidikan', 'hand-coins', 'Layanan'], ...COMMON],
+  guru: [['', 'Ringkasan Guru', 'layout-dashboard', 'Mengajar'], ['roster', 'Roster Mengajar', 'calendar-range', 'Mengajar'], ['absensi', 'Jadwal & Presensi Murid', 'clipboard-check', 'Mengajar'], ['checkin', 'Presensi Guru', 'scan-face', 'Mengajar'], ['nilai', 'Input Nilai Rapor', 'book-open-check', 'Mengajar'], ['revisi-presensi', 'Revisi Presensi', 'history', 'Mengajar'], ['pkl', 'Kunjungan PKL', 'briefcase-business', 'Tugas tambahan'], ['honor', 'Honor & Slip Gaji', 'wallet', 'Tugas tambahan'], ['pembinaan', 'Pembinaan Siswa', 'heart-handshake', 'Tugas tambahan'], ['disposisi', 'Disposisi Surat', 'mail-check', 'Layanan'], ['notulen', 'Notulen Rapat', 'file-text', 'Layanan'], ['lapor-kerusakan', 'Lapor Kerusakan', 'wrench', 'Layanan'], ...COMMON],
+  admin: [['', 'Ringkasan Sekolah', 'layout-dashboard', 'Admin Sekolah'], ['workspaces', 'Ruang Kerja', 'lock-keyhole', 'Admin Sekolah'], ...COMMON],
   superadmin: [['', 'Ringkasan Sistem', 'activity', 'Sistem'], ['pemulihan-ruang-kerja', 'Pemulihan Ruang Kerja', 'life-buoy', 'Sistem'], ['jurusan', 'Master Jurusan', 'layers', 'Master'], ['guru', 'Master Akun Pegawai', 'users', 'Master'], ['pengguna', 'Akun Admin', 'user-cog', 'Master'], ['pengaturan', 'Pengaturan Sistem', 'sliders', 'Sistem'], ['monitor-role', 'Monitoring Role', 'users-round', 'Sistem'], ['monitor-bug', 'Monitoring Bug & Tes', 'bug', 'Sistem'], ['audit', 'Audit Log', 'history', 'Sistem'], ['log-error', 'Log Kesalahan', 'bug', 'Sistem'], ...COMMON],
 };
 export const WORKSPACE_FEATURES = {
@@ -47,15 +48,15 @@ const WORKSPACE_LABEL = { operator: 'Operator', tu: 'Tata Usaha', admin_ppdb: 'A
 
 const HANDLERS = {
   applicantPortal: { '': applicant.overview, formulir: applicant.form, bukti: applicant.proof, hasil: applicant.result, 'daftar-ulang': applicant.reRegistration },
-  siswa: { '': studentOverview, 'presensi-saya': (el) => presensi.studentAttendancePage(el), 'monitoring-nilai': erapor.studentMonitoringPage, 'rapor-saya': erapor.studentReportPage, rapor: erapor.studentReportPage, 'pkl-saya': pkl.studentPklPage, 'revisi-presensi': presensi.revisionsPage, bantuan: workflows.educationAidPage, tagihan: office.studentInvoicesPage },
-  guru: { '': teacherOverview, absensi: teacherAttendancePage, checkin: teacherPresence.teacherPresencePage, nilai: erapor.teacherGradesPage, rapor: erapor.homeroomLegerPage, 'rekap-absensi': presensi.monthlyRecapPage, 'revisi-presensi': presensi.revisionsPage, pkl: pkl.teacherPklPage, honor: payroll.page,
+  siswa: { '': studentOverview, roster: studentRosterPage, 'presensi-saya': (el) => presensi.studentAttendancePage(el), 'monitoring-nilai': erapor.studentMonitoringPage, 'rapor-saya': erapor.studentReportPage, rapor: erapor.studentReportPage, 'pkl-saya': pkl.studentPklPage, 'revisi-presensi': presensi.revisionsPage, bantuan: workflows.educationAidPage, tagihan: office.studentInvoicesPage },
+  guru: { '': teacherOverview, roster: teacherRosterPage, absensi: teacherAttendancePage, checkin: teacherPresence.teacherPresencePage, nilai: erapor.teacherGradesPage, rapor: erapor.homeroomLegerPage, 'rekap-absensi': presensi.monthlyRecapPage, 'revisi-presensi': presensi.revisionsPage, pkl: pkl.teacherPklPage, honor: payroll.page,
     pembinaan: (el) => office.counselingPage(el), disposisi: office.dispositionsPage, notulen: (el) => office.meetingsPage(el), 'lapor-kerusakan': office.damageReportPage },
   admin: { '': schoolOverview, workspaces: adminWorkspaces.page, 'import-siswa': workflows.studentImportPage, pengajuan: staff.applications, periode: adminPpdb.periods, jalur: adminPpdb.paths, persyaratan: adminPpdb.requirements,
     seleksi: adminPpdb.selection, integrasi: staff.integration, 'cms-announcements': adminPpdb.announcements, faq: adminPpdb.faqs, cms: adminPpdb.cms,
     akademik: academicSetupPage, 'wali-kelas': homeroomPage, 'buku-induk': records.ledgerPage, 'persetujuan-absen': attendanceReviewPage, 'kehadiran-guru': teacherAttendanceAdminPage,
     'presensi-harian-guru': teacherPresence.teacherDailyAdminPage, 'verifikasi-presensi-guru': presensi.teacherPresensiVerificationPage, 'revisi-presensi': presensi.revisionsPage, 'rekap-absensi': presensi.monthlyRecapPage,
     'biometrik-guru': workflows.teacherBiometricAdminPage, 'verifikasi-nilai': erapor.operatorVerificationPage, rapor: erapor.operatorVerificationPage, leger: erapor.homeroomLegerPage, bantuan: workflows.educationAidPage,
-    kelulusan: workflows.graduationPage, pkl: pkl.operatorPklPage, laporan: staff.reports, honor: payroll.page, 'slip-gaji': payroll.myPayslipPage, audit: sysadmin.audit,
+    kelulusan: workflows.graduationPage, pkl: pkl.operatorPklPage, laporan: staff.reports, honor: payroll.page, audit: sysadmin.audit,
     keuangan: (el) => office.financePage(el), inventaris: (el) => office.inventoryPage(el), pemeliharaan: (el) => office.inventoryPage(el, { tab: 'pemeliharaan' }), surat: (el) => office.lettersPage(el), rapat: (el) => office.meetingsPage(el), disposisi: office.dispositionsPage },
   school_leader: { '': schoolLeaderOverview, kehadiran: (el) => schoolLeaderAttendancePage(el), 'rekap-absensi': presensi.monthlyRecapPage, 'buku-induk': records.ledgerPage, 'program-kerja': (el) => records.workProgramPage(el),
     'monitoring-akademik': (el) => office.academicMonitorPage(el), pembinaan: (el) => office.counselingPage(el), keuangan: office.leaderFinancePage, sarpras: (el) => office.inventoryPage(el), surat: (el) => office.lettersPage(el), rapat: (el) => office.meetingsPage(el), 'slip-gaji': payroll.myPayslipPage },
@@ -124,7 +125,7 @@ export async function renderDashboard(main, params) {
     return renderDashContent(menu, section, dashboardKey, params);
   }
   main.innerHTML = `<div class="dash" data-shell="${esc(shellKey)}" data-user="${esc(u.id)}" data-key="${esc(dashboardKey)}" data-testid="dashboard-${esc(dashboardKey)}"><button type="button" class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Tutup menu"></button><aside class="sidebar" id="sidebar" aria-label="Menu dashboard">
-    <div class="role" data-testid="sidebar-role"><span class="avatar">${esc(initials)}</span><div><strong>${esc(u.full_name)}</strong><span class="subtle">${esc(displayRole(u))}</span></div></div>
+    <div class="role" data-testid="sidebar-role"><span class="avatar ${avatarSrc(u) ? 'has-photo' : ''}" data-avatar-self>${avatarInner(u)}</span><div><strong>${esc(u.full_name)}</strong><span class="subtle">${esc(displayRole(u))}</span></div></div>
     ${dashboardKey === 'admin' && unlocked.length ? `<div class="ws-pills">${unlocked.map((w) => `<span class="ws-pill">${icon('lock-open')} ${esc(w.label)}</span>`).join('')}</div>` : ''}
     <nav class="side-nav">${groups.map((g) => `${g.name ? `<div class="side-group">${esc(g.name)}</div>` : ''}${g.items.map(([s, l, ic]) => `<a href="/dashboard${s ? `/${s}` : ''}" class="${s === section ? 'active' : ''}" ${s === section ? 'aria-current="page"' : ''} data-testid="sidebar-${s || 'overview'}-link">${icon(ic)}<span>${esc(l)}</span>${s === 'notifikasi' && state.unread ? `<b class="side-count">${state.unread}</b>` : ''}</a>`).join('')}`).join('')}</nav></aside>
     <div class="dash-main"><button class="btn btn-outline btn-sm dash-toggle mb no-print" id="dash-toggle" type="button" aria-controls="sidebar" aria-expanded="false" data-testid="sidebar-toggle-btn">${icon('menu')} <span>Menu</span></button>
@@ -162,32 +163,103 @@ async function renderDashContent(menu, section, dashboardKey, params) {
 
 export const rerender = () => navigate(location.pathname + location.search, true);
 
+// Ringkasan Akademik murid: kartu profil + foto, presensi per mapel & nilai semester dalam satu wadah,
+// roster mingguan resmi (guru, jam, ruang), status presensi hari ini, dan ringkasan tagihan.
 async function studentOverview(el) {
-  const d = (await api('/academics/me')).data;
-  const s = d.student; const e = d.enrollment;
+  const [d, att] = await Promise.all([
+    api('/academics/me').then((r) => r.data),
+    api('/academics/me/attendance-subjects').then((r) => r.data).catch(() => null),
+  ]);
+  const s = d.student; const e = d.enrollment; const u = state.user || {};
   const ATT = { present: ['Hadir', 'ok'], late: ['Terlambat', 'ok'], sick: ['Sakit', 'warn'], permission: ['Izin', 'info'], absent: ['Alpa', 'bad'], unmarked: ['Belum diisi', 'neutral'], pending_confirmation: ['Menunggu validasi', 'warn'] };
   const VAL = { approved: ['Disetujui', 'ok', 'check'], pending: ['Menunggu', 'warn', 'hourglass'], returned: ['Ditolak', 'bad', 'x'] };
   const INV = { unpaid: ['Belum bayar', 'warn'], partially_paid: ['Dibayar sebagian', 'info'], paid: ['Lunas', 'ok'], waived: ['Dibebaskan', 'neutral'] };
+  const GENDER = { L: 'Laki-laki', P: 'Perempuan', male: 'Laki-laki', female: 'Perempuan' };
   const hm = (t) => String(t || '').slice(0, 5);
-  const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).format(new Date());
+  const rp = (n) => `Rp ${Math.round(Number(n || 0)).toLocaleString('id-ID')}`;
+  const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  const today = todayJakarta();
   const sched = d.todaySchedule || [];
-  const next = sched.find((x) => hm(x.starts_at) >= now);
-  const sum = d.attendanceSummary || {};
-  const latestPeriod = d.grades.length ? `${d.grades[0].academic_year} · S${d.grades[0].semester}` : null;
-  const latestGrades = d.grades.filter((g) => `${g.academic_year} · S${g.semester}` === latestPeriod);
+  const ongoing = sched.find((x) => hm(x.starts_at) <= now && hm(x.ends_at) > now);
+  const next = ongoing || sched.find((x) => hm(x.starts_at) > now);
+
+  // Nilai rapor periode terakhir yang sudah diverifikasi Operator.
+  const latestPeriod = d.grades.length ? `${d.grades[0].academic_year} · Semester ${d.grades[0].semester}` : null;
+  const latestGrades = d.grades.filter((g) => `${g.academic_year} · Semester ${g.semester}` === latestPeriod);
   const avg = latestGrades.length ? Math.round((latestGrades.reduce((n, g) => n + Number(g.score || 0), 0) / latestGrades.length) * 10) / 10 : null;
-  const outstanding = d.invoices.reduce((n, i) => n + (['waived', 'cancelled', 'paid'].includes(i.status) ? 0 : Math.max(0, Number(i.amount) - Number(i.paid_amount))), 0);
-  const rp = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
-  el.innerHTML = `${pageHead(`Halo, ${s.full_name}`, e ? [e.class_name, e.study_program, e.academic_year && `Tahun ajaran ${e.academic_year}`, e.homeroom_teacher && `Wali kelas ${e.homeroom_teacher}`].filter(Boolean).map(esc).join(' · ') : 'Anda belum ditempatkan pada kelas aktif. Hubungi Operator sekolah.', `<a class="btn btn-outline" href="/dashboard/presensi-saya">${icon('calendar-check')} Presensi per mapel</a><a class="btn btn-outline" href="/dashboard/rapor-saya">${icon('file-text')} Rapor saya</a><a class="btn btn-primary" href="/dashboard/monitoring-nilai">${icon('line-chart')} Monitoring nilai</a>`, `Murid · ${esc(s.student_number)}`)}
-    <div class="kpi-grid mb">${kpi('clock', 'Pelajaran berikutnya', next ? `${hm(next.starts_at)} · ${next.subject_name}` : 'Tidak ada', next ? `${next.teacher_name}${next.room ? ` · ${next.room}` : ''}` : `${sched.length} pelajaran hari ini`)}${kpi('calendar-check', 'Kehadiran hari ini', `${(sum.present || 0) + (sum.late || 0)}/${sched.length}`, `${sum.pending || 0} menunggu validasi`, (sum.absent || 0) ? 'warn' : '')}${kpi('gauge', 'Rata-rata rapor terakhir', avg ?? '—', latestPeriod || 'belum ada nilai terverifikasi')}${kpi('receipt', 'Sisa tagihan', rp(outstanding), outstanding ? 'lihat Tagihan & Pembayaran' : 'tidak ada tunggakan', outstanding ? 'warn' : 'ok')}</div>
-    <div class="grid g-2 mb"><section class="card"><div class="row between"><h3>${icon('calendar-days')} Jadwal hari ini</h3><a class="btn btn-ghost btn-sm" href="/dashboard/presensi-saya">Semua presensi ${icon('arrow-right')}</a></div>
-      ${sched.length ? `<div class="timeline-day">${sched.map((x) => `<div class="lesson ${x.confirmed ? 'is-done' : ''}"><span class="lesson-time mono">${hm(x.starts_at)}–${hm(x.ends_at)}</span><div><strong>${esc(x.subject_name)}</strong><div class="subtle">${esc(x.teacher_name)}${x.room ? ` · ${esc(x.room)}` : ''}</div></div>${x.confirmed ? chip(...ATT[x.attendance_status || 'unmarked']) : chip(x.session_id ? 'Menunggu validasi' : 'Belum diabsen', x.session_id ? 'warn' : 'neutral')}</div>`).join('')}</div>` : empty(e ? 'Tidak ada jadwal pelajaran hari ini.' : 'Jadwal tampil setelah Anda ditempatkan di kelas.', 'calendar')}
-      <p class="subtle mt">Status kehadiran final setelah Operator memvalidasi pengisian guru. "Belum diabsen" bukan berarti hadir.</p></section>
-    <section class="card"><div class="row between"><h3>${icon('book-open-check')} Nilai rapor ${latestPeriod ? esc(latestPeriod) : ''}</h3><a class="btn btn-ghost btn-sm" href="/dashboard/monitoring-nilai">Grafik & riwayat ${icon('arrow-right')}</a></div>
-      ${latestGrades.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Mata pelajaran</th><th class="num">Nilai</th><th>Ketuntasan</th></tr></thead><tbody>${latestGrades.map((g) => `<tr><td>${esc(g.subject_name)}</td><td class="num mono"><strong>${Number(g.score)}</strong></td><td>${g.kktp == null ? '—' : Number(g.score) >= Number(g.kktp) ? chip('Tuntas', 'ok', 'check') : chip(`Di bawah KKTP ${Number(g.kktp)}`, 'warn')}</td></tr>`).join('')}</tbody></table></div>` : empty('Nilai rapor tampil setelah guru mengirim dan Operator memverifikasi.', 'book-open')}</section></div>
-    <div class="grid g-2"><section class="card"><h3>${icon('history')} Riwayat presensi terbaru</h3>${d.attendance.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Pertemuan</th><th>Mata pelajaran</th><th>Status</th><th>Validasi</th></tr></thead><tbody>${d.attendance.slice(0, 10).map((a) => { const [vl, vt, vi] = VAL[a.review_status] || VAL.pending; const [al, at] = ATT[a.status] || [a.status, 'neutral']; return `<tr><td>${fmtDateTime(a.starts_at || a.recorded_at)}</td><td>${esc(a.subject_name || '—')}</td><td>${chip(al, at)}</td><td>${chip(vl, vt, vi)}</td></tr>`; }).join('')}</tbody></table></div><a class="btn btn-ghost btn-sm mt" href="/dashboard/revisi-presensi">${icon('history')} Ajukan / lihat revisi presensi</a>` : empty('Belum ada riwayat presensi.', 'calendar-x')}</section>
-    <section class="card"><div class="row between"><h3>${icon('receipt')} Tagihan</h3><a class="btn btn-ghost btn-sm" href="/dashboard/tagihan">Rincian ${icon('arrow-right')}</a></div>${d.invoices.length ? `<div class="table-wrap"><table class="data compact"><thead><tr><th>Tagihan</th><th>Jatuh tempo</th><th class="num">Sisa</th><th>Status</th></tr></thead><tbody>${d.invoices.slice(0, 6).map((i) => { const [l, t] = INV[i.status] || [i.status, 'neutral']; return `<tr><td>${esc(i.description)}<div class="subtle">${esc(i.fee_type || '')}</div></td><td>${i.due_date ? fmtDate(i.due_date) : '—'}</td><td class="num mono">${rp(Math.max(0, Number(i.amount) - Number(i.paid_amount)))}</td><td>${chip(l, t)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada tagihan.', 'receipt')}
-      ${(d.pklAttendance || []).length ? `<h4 class="mt">Kehadiran PKL terakhir</h4><ul class="plain-list">${d.pklAttendance.slice(0, 4).map((x) => `<li>${fmtDate(x.attendance_date)} · ${esc(x.title)} ${chip(({ present: 'Hadir', sick: 'Sakit', permission: 'Izin', absent: 'Alpa' })[x.status] || x.status, x.status === 'present' ? 'ok' : 'warn')}</li>`).join('')}</ul>` : ''}</section></div>`;
+  const below = latestGrades.filter((g) => g.kktp != null && Number(g.score) < Number(g.kktp)).length;
+
+  // Presensi per mata pelajaran (semester berjalan; hanya pertemuan yang sudah divalidasi Operator).
+  const subjects = att?.subjects || [];
+  const KEYS = [['present', 'Hadir', 'var(--st-present)'], ['late', 'Terlambat', 'var(--st-late)'], ['permission', 'Izin', 'var(--st-permission)'], ['sick', 'Sakit', 'var(--st-sick)'], ['absent', 'Alpa', 'var(--st-absent)']];
+  const tot = Object.fromEntries(KEYS.map(([k]) => [k, 0]));
+  subjects.forEach((sb) => Object.entries(sb.tally || {}).forEach(([k, v]) => { if (k in tot) tot[k] += Number(v) || 0; }));
+  const released = Object.values(tot).reduce((a, b) => a + b, 0);
+  const waiting = subjects.reduce((n, sb) => n + (sb.meetings || []).filter((m) => !m.released).length, 0);
+  const attPct = released ? ((tot.present + tot.late) / released) * 100 : null;
+  const toneOf = (n) => (n == null ? '' : n >= 90 ? 'ok' : n >= 75 ? 'warn' : 'bad');
+  // Cincin hanya memuat pertemuan tervalidasi agar sama dengan persentase di tengahnya; "Menunggu validasi" cukup di legenda.
+  const ringSegs = KEYS.map(([k, label, color]) => ({ label, value: tot[k], color }));
+  const segs = ringSegs.concat(waiting ? [{ label: 'Menunggu validasi (belum dihitung)', value: waiting, color: 'var(--st-pending)' }] : []);
+  const gradeBy = new Map(latestGrades.map((g) => [g.subject_name, g]));
+  const names = [...new Set([...subjects.map((x) => x.subject_name), ...latestGrades.map((g) => g.subject_name)])];
+  const rows = names.map((name) => {
+    const sb = subjects.find((x) => x.subject_name === name); const g = gradeBy.get(name);
+    return { name, teacher: sb?.teacher_name || '', pct: sb?.percentage ?? null, rel: sb?.released_count || 0, attended: sb?.attended || 0, score: g ? Number(g.score) : null, kktp: g && g.kktp != null ? Number(g.kktp) : null };
+  });
+
+  // Tagihan.
+  const invoices = d.invoices || [];
+  const sisa = (i) => (['waived', 'cancelled', 'paid'].includes(i.status) ? 0 : Math.max(0, Number(i.amount) - Number(i.paid_amount)));
+  const outstanding = invoices.reduce((n, i) => n + sisa(i), 0);
+  const paid = invoices.reduce((n, i) => n + (i.status === 'waived' ? 0 : Math.min(Number(i.amount), Number(i.paid_amount || 0))), 0);
+  const waived = invoices.reduce((n, i) => n + (i.status === 'waived' ? Number(i.amount) : 0), 0);
+  const overdue = invoices.filter((i) => sisa(i) > 0 && i.due_date && String(i.due_date).slice(0, 10) < today);
+  const paidPct = paid + outstanding ? Math.round((paid / (paid + outstanding)) * 100) : null;
+  const billOrder = [...invoices].sort((a, b) => (sisa(b) > 0) - (sisa(a) > 0) || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')));
+
+  // Roster resmi kelas.
+  const lessons = subjects.flatMap((sb) => (sb.schedules || []).map((x) => ({ day: Number(x.day_of_week), starts_at: x.starts_at, ends_at: x.ends_at, title: sb.subject_name, subtitle: sb.teacher_name, room: x.room })));
+
+  const facts = [['Kelas', e?.class_name], ['Program keahlian', e?.study_program], ['Tahun ajaran', e?.academic_year], ['Wali kelas', e?.homeroom_teacher], ['Jenis kelamin', GENDER[s.gender] || s.gender]].filter(([, v]) => v);
+  el.innerHTML = `<section class="card st-hero mb" data-testid="student-profile-card">
+      <div class="st-profile">
+        <div class="st-id"><div class="st-photo-wrap"><div class="st-photo ${avatarSrc(u) ? 'has-photo' : ''}" data-avatar-self>${avatarInner(u)}</div><button class="st-photo-btn" id="st-photo-btn" type="button" aria-label="Ganti foto profil" title="Ganti foto profil (JPG/PNG/WEBP, maks. 1 MB)">${icon('camera')}</button></div>
+          <div><h1 class="st-name" data-testid="dashboard-title">${esc(s.full_name)}</h1><div class="st-sub">NIS ${esc(s.student_number)}${s.entry_year ? ` · Angkatan ${esc(s.entry_year)}` : ''}</div></div></div>
+        <div class="st-tags"><span class="st-tag">${icon('badge-check')} Murid aktif</span>${e ? `<span class="st-tag">${icon('school')} ${esc(e.class_name)}</span>` : `<span class="st-tag">${icon('alert-triangle')} Belum ditempatkan</span>`}${e?.grade_level ? `<span class="st-tag">${icon('layers')} Tingkat ${esc(e.grade_level)}</span>` : ''}</div>
+        <dl class="st-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      </div>
+      <div class="st-quick">
+        <div class="card-head"><div><h3>${icon('sparkles')} Ringkasan akademik</h3><p class="subtle">${esc(longDateJakarta())}${att?.semester ? ` · Semester ${att.semester}` : ''}</p></div></div>
+        <div class="mini-stats">
+          ${miniStat(ongoing ? 'radio' : 'clock', ongoing ? 'Sedang berlangsung' : 'Pelajaran berikutnya', next ? `${hm(next.starts_at)} · ${next.subject_name}` : 'Tidak ada lagi hari ini', next ? `${next.teacher_name}${next.room ? ` · Ruang ${next.room}` : ''}` : `${sched.length} pelajaran terjadwal hari ini`)}
+          ${miniStat('calendar-check', 'Kehadiran semester', pctText(attPct), released ? `hadir ${tot.present + tot.late} dari ${released} pertemuan tervalidasi` : 'belum ada pertemuan tervalidasi', { tone: toneOf(attPct), extra: meter(attPct, toneOf(attPct)), href: '/dashboard/presensi-saya' })}
+          ${miniStat('gauge', 'Rata-rata rapor', avg == null ? '—' : avg.toLocaleString('id-ID'), latestPeriod ? `${latestPeriod}${below ? ` · ${below} di bawah KKTP` : ''}` : 'belum ada nilai terverifikasi', { tone: below ? 'warn' : avg != null ? 'ok' : '', href: '/dashboard/monitoring-nilai' })}
+          ${miniStat('receipt', 'Sisa tagihan', rp(outstanding), outstanding ? `${overdue.length ? `${overdue.length} lewat jatuh tempo` : 'belum jatuh tempo'}` : 'tidak ada tunggakan', { tone: overdue.length ? 'bad' : outstanding ? 'warn' : 'ok', href: '/dashboard/tagihan' })}
+        </div>
+        <div class="st-actions no-print"><a class="btn btn-primary btn-sm" href="/dashboard/presensi-saya">${icon('calendar-check')} Presensi per mapel</a><a class="btn btn-outline btn-sm" href="/dashboard/rapor-saya">${icon('file-text')} Rapor saya</a><a class="btn btn-outline btn-sm" href="/dashboard/monitoring-nilai">${icon('line-chart')} Monitoring nilai</a></div>
+      </div>
+    </section>
+    ${e ? '' : `<div class="notice warn mb">${icon('alert-triangle')}<span>Anda belum ditempatkan pada kelas aktif. Jadwal, presensi, dan nilai tampil setelah Operator menempatkan Anda di kelas.</span></div>`}
+    <div class="dash-grid">
+      <section class="card viz-card span-12" data-testid="student-academic-card"><div class="card-head"><div><h3>${icon('book-open-check')} Presensi & nilai per mata pelajaran</h3><p class="subtle">Kehadiran semester ${att?.semester || '—'} dari pertemuan yang sudah divalidasi Operator · nilai rapor ${esc(latestPeriod || 'belum tersedia')}.</p></div><a class="btn btn-ghost btn-sm" href="/dashboard/presensi-saya">Detail pertemuan ${icon('arrow-right')}</a></div>
+        ${rows.length ? `<div class="acad-wrap"><div class="acad-summary">${donut(ringSegs, { size: 150, stroke: 18, center: pctText(attPct, 0), sub: 'kehadiran', label: 'Komposisi presensi semester tervalidasi' })}${legend(segs)}</div>
+          <div class="table-wrap"><table class="data compact acad-table"><thead><tr><th>Mata pelajaran</th><th>Kehadiran</th><th class="num">Pertemuan</th><th class="c">Nilai rapor</th><th class="c">Ketuntasan</th></tr></thead><tbody>${rows.map((r) => `<tr><td><strong>${esc(r.name)}</strong>${r.teacher ? `<div class="subtle">${esc(r.teacher)}</div>` : ''}</td><td class="nowrap">${meter(r.pct, toneOf(r.pct))}<span class="pct">${pctText(r.pct, 0)}</span></td><td class="num">${r.attended}/${r.rel}</td><td class="c"><span class="score-pill ${r.score == null ? 'is-none' : r.kktp != null && r.score < r.kktp ? 'is-low' : ''}">${r.score == null ? '—' : r.score.toLocaleString('id-ID')}</span></td><td class="c">${r.score == null || r.kktp == null ? '<span class="subtle">—</span>' : r.score >= r.kktp ? chip('Tuntas', 'ok', 'check') : chip(`KKTP ${r.kktp}`, 'warn')}</td></tr>`).join('')}</tbody></table></div></div>` : empty(e ? 'Belum ada mata pelajaran pada kelas Anda.' : 'Data tampil setelah Anda ditempatkan di kelas.', 'book-open')}
+      </section>
+      <section class="card span-12" id="st-roster" data-testid="student-roster"></section>
+      <section class="card viz-card span-7"><div class="card-head"><div><h3>${icon('calendar-days')} Presensi hari ini</h3><p class="subtle">Status final setelah Operator memvalidasi pengisian guru. "Belum diabsen" bukan berarti hadir.</p></div></div>
+        ${sched.length ? `<div class="timeline-day">${sched.map((x) => `<div class="lesson ${x.confirmed ? 'is-done' : ''}"><span class="lesson-time mono">${hm(x.starts_at)}–${hm(x.ends_at)}</span><div><strong>${esc(x.subject_name)}</strong><div class="subtle">${esc(x.teacher_name)}${x.room ? ` · Ruang ${esc(x.room)}` : ''}</div></div>${x.confirmed ? chip(...ATT[x.attendance_status || 'unmarked']) : chip(x.session_id ? 'Menunggu validasi' : 'Belum diabsen', x.session_id ? 'warn' : 'neutral')}</div>`).join('')}</div>` : empty(e ? 'Tidak ada jadwal pelajaran hari ini.' : 'Jadwal tampil setelah Anda ditempatkan di kelas.', 'calendar')}
+        ${d.attendance.length ? `<details class="mt"><summary class="subtle">Riwayat presensi terbaru (${Math.min(10, d.attendance.length)})</summary><div class="table-wrap mt"><table class="data compact"><thead><tr><th>Pertemuan</th><th>Mata pelajaran</th><th class="c">Status</th><th class="c">Validasi</th></tr></thead><tbody>${d.attendance.slice(0, 10).map((a) => { const [vl, vt, vi] = VAL[a.review_status] || VAL.pending; const [al, at] = ATT[a.status] || [a.status, 'neutral']; return `<tr><td class="nowrap">${fmtDateTime(a.starts_at || a.recorded_at)}</td><td>${esc(a.subject_name || '—')}</td><td class="c">${chip(al, at)}</td><td class="c">${chip(vl, vt, vi)}</td></tr>`; }).join('')}</tbody></table></div><a class="btn btn-ghost btn-sm mt" href="/dashboard/revisi-presensi">${icon('history')} Ajukan / lihat revisi presensi</a></details>` : ''}
+        ${(d.pklAttendance || []).length ? `<h4 class="mt">Kehadiran PKL terakhir</h4><ul class="plain-list">${d.pklAttendance.slice(0, 4).map((x) => `<li>${fmtDate(x.attendance_date)} · ${esc(x.title)} ${chip(({ present: 'Hadir', sick: 'Sakit', permission: 'Izin', absent: 'Alpa' })[x.status] || x.status, x.status === 'present' ? 'ok' : 'warn')}</li>`).join('')}</ul>` : ''}
+      </section>
+      <section class="card viz-card span-5" data-testid="student-billing-card"><div class="card-head"><div><h3>${icon('receipt')} Ringkasan tagihan</h3><p class="subtle">${invoices.length ? `${invoices.filter((i) => sisa(i) === 0).length} dari ${invoices.length} tagihan selesai` : 'Belum ada tagihan'}</p></div><a class="btn btn-ghost btn-sm" href="/dashboard/tagihan">Rincian ${icon('arrow-right')}</a></div>
+        ${invoices.length ? `<div class="bill-wrap">${donut([{ label: 'Sudah dibayar', value: paid, color: 'var(--st-present)' }, { label: 'Belum dibayar', value: outstanding, color: 'var(--st-absent)' }, { label: 'Dibebaskan', value: waived, color: 'var(--st-pending)' }], { size: 124, stroke: 15, center: paidPct == null ? '—' : `${paidPct}%`, sub: 'terbayar', label: 'Komposisi tagihan (rupiah)' })}
+          <div class="bill-figs"><div class="bill-fig"><span><i style="background:var(--st-present)"></i>Sudah dibayar</span><b>${rp(paid)}</b></div><div class="bill-fig"><span><i style="background:var(--st-absent)"></i>Belum dibayar</span><b>${rp(outstanding)}</b></div>${waived ? `<div class="bill-fig"><span><i style="background:var(--st-pending)"></i>Dibebaskan</span><b>${rp(waived)}</b></div>` : ''}</div></div>
+          <ul class="bill-list">${billOrder.slice(0, 5).map((i) => { const left = sisa(i); const late = left > 0 && i.due_date && String(i.due_date).slice(0, 10) < today; const [l, t] = late ? ['Lewat jatuh tempo', 'bad'] : INV[i.status] || [i.status, 'neutral']; return `<li><div><strong>${esc(i.description)}</strong><small>${esc(i.fee_type || 'Tagihan')}${i.due_date ? ` · jatuh tempo ${fmtDate(i.due_date)}` : ''}</small></div><b>${left ? rp(left) : rp(i.amount)}</b>${chip(l, t)}</li>`; }).join('')}</ul>` : empty('Belum ada tagihan untuk akun ini.', 'receipt')}
+      </section>
+    </div>`;
+  rosterWidget($('#st-roster', el), lessons, { title: `Roster ${e ? e.class_name : 'kelas'}`, subtitleLabel: 'Guru', emptyText: e ? 'Roster kelas belum diterbitkan Operator.' : 'Roster tampil setelah Anda ditempatkan di kelas.' });
+  $('#st-photo-btn', el).onclick = () => pickAvatar();
   icons();
 }
 
@@ -230,40 +302,162 @@ async function schoolLeaderAttendancePage(el, opts = {}) {
   icons();
 }
 
+// ---------- Alat bantu grafik dashboard eksekutif ----------
+const cssVar = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+const liveCharts = [];
+const chartOn = (canvas, cfg) => { const c = renderChart(canvas, cfg); if (c) liveCharts.push(c); return c; };
+const dropCharts = () => liveCharts.splice(0).forEach((c) => { try { c.destroy(); } catch { /* sudah dilepas */ } });
+const rpFull = (n) => `Rp ${Math.round(Number(n || 0)).toLocaleString('id-ID')}`;
+const rpShort = (n) => { const v = Number(n || 0); if (v >= 1e9) return `Rp ${(v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`; if (v >= 1e6) return `Rp ${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`; if (v >= 1e3) return `Rp ${(v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 })} rb`; return rpFull(v); };
+function lastDays(n = 14) { const base = new Date(`${todayJakarta()}T00:00:00Z`); return Array.from({ length: n }, (_, i) => new Date(base.getTime() - (n - 1 - i) * 86400000).toISOString().slice(0, 10)); }
+const shortDay = (iso) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+function lastMonths(n = 6) { const [y, m] = todayJakarta().split('-').map(Number); return Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1)); return d.toISOString().slice(0, 7); }); }
+const shortMonthLabel = (ym) => new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(`${ym}-01T00:00:00Z`));
+const ringCard = (title, done, total, hint, href, color = 'var(--g700)') => { const pct = total ? (done / total) * 100 : null; return `<a class="ring-card" href="${href}">${donut([{ label: 'Selesai', value: done, color }, { label: 'Belum', value: Math.max(0, total - done), color: 'var(--st-empty)' }], { size: 96, stroke: 11, center: pctText(pct, 0), label: title })}<h4>${esc(title)}</h4><p>${esc(hint)}</p></a>`; };
+// Murid aktif = punya penempatan kelas aktif (sama dengan "Sebaran murid aktif"); d.students menghitung seluruh buku induk termasuk murid keluar.
+const activeStudentCount = (d, ins) => (Array.isArray(ins?.students_by_grade) ? ins.students_by_grade.reduce((n, g) => n + Number(g.value || 0), 0) : Number(d.students || 0));
+function attendanceSeries(ins, teachers) {
+  const days = lastDays(14);
+  const t = new Map((ins?.teacher_daily_14d || []).map((r) => [r.date, r]));
+  const s = new Map((ins?.student_daily_14d || []).map((r) => [r.date, r]));
+  // Hari yang punya sesi murid tervalidasi pasti hari sekolah: bila tidak ada presensi guru, hitung 0% (bukan celah).
+  const teacherPct = days.map((d) => { const r = t.get(d); if (!teachers) return null; if (r) return Math.round((r.present / teachers) * 1000) / 10; return s.has(d) ? 0 : null; });
+  const studentPct = days.map((d) => { const r = s.get(d); return r && r.total ? Math.round((r.present / r.total) * 1000) / 10 : null; });
+  const sTot = (ins?.student_daily_14d || []).reduce((a, r) => ({ p: a.p + r.present, n: a.n + r.total }), { p: 0, n: 0 });
+  const today = t.get(days[days.length - 1]);
+  return { days, teacherPct, studentPct, studentAgg: sTot, teacherToday: today ? today.present : 0, teacherTodayLate: today ? today.late : 0 };
+}
+function attendanceChart(canvas, series) {
+  return chartOn(canvas, { type: 'line', data: { labels: series.days.map(shortDay), datasets: [
+    { label: 'Guru hadir', data: series.teacherPct, borderColor: cssVar('--g700', '#1D5FA7'), backgroundColor: 'rgba(29,95,167,.10)', fill: true, tension: 0.35, spanGaps: false, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2 },
+    { label: 'Murid hadir', data: series.studentPct, borderColor: '#15834a', backgroundColor: 'rgba(21,131,74,.08)', fill: true, tension: 0.35, spanGaps: false, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2 },
+  ] }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    scales: { y: { min: 0, max: 100, ticks: { callback: (v) => `${v}%`, stepSize: 25 }, grid: { drawBorder: false } }, x: { grid: { display: false } } },
+    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y == null ? 'tidak ada data' : `${c.parsed.y.toLocaleString('id-ID')}%`}` } } } } });
+}
+function financeChart(canvas, ins) {
+  const months = lastMonths(6); const by = new Map((ins?.finance_6m || []).map((r) => [r.month, r.amount]));
+  if (!months.some((m) => Number(by.get(m) || 0) > 0)) { canvas?.closest('.chart-box')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: empty('Belum ada pembayaran terverifikasi dalam 6 bulan terakhir.', 'banknote') })); return null; }
+  return chartOn(canvas, { type: 'bar', data: { labels: months.map(shortMonthLabel), datasets: [{ label: 'Pembayaran terverifikasi', data: months.map((m) => by.get(m) || 0), backgroundColor: months.map((m, i) => (i === months.length - 1 ? cssVar('--g700', '#1D5FA7') : 'rgba(29,95,167,.28)')), borderRadius: 6, maxBarThickness: 36 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { maxTicksLimit: 6, precision: 0, callback: (v) => rpShort(v) } }, x: { grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => rpFull(c.parsed.y) } } } } });
+}
+async function spmbYearChart(canvas, listHost) {
+  let rows = [];
+  try { rows = (await api('/public/spmb-stats')).data || []; } catch { rows = []; }
+  if (!rows.length) { canvas.closest('.chart-box')?.replaceWith(Object.assign(document.createElement('p'), { className: 'subtle', textContent: 'Data SPMB tahunan belum diisi Tata Usaha.' })); return; }
+  chartOn(canvas, { type: 'bar', data: { labels: rows.map((r) => String(r.stat_year)), datasets: [{ type: 'bar', label: 'Murid diterima', data: rows.map((r) => r.accepted_count), backgroundColor: rows.map((_, i) => (i === rows.length - 1 ? cssVar('--g700', '#1D5FA7') : 'rgba(29,95,167,.32)')), borderRadius: 8, maxBarThickness: 46, order: 2 },
+    { type: 'line', label: 'Tren', data: rows.map((r) => r.accepted_count), borderColor: '#c27c0e', backgroundColor: '#c27c0e', tension: 0.3, pointRadius: 4, borderWidth: 2, order: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y.toLocaleString('id-ID')} murid` } } } } });
+  if (listHost) { const last = rows[rows.length - 1]; const prev = rows[rows.length - 2]; const delta = prev ? Math.round(((last.accepted_count - prev.accepted_count) / Math.max(1, prev.accepted_count)) * 100) : null; listHost.innerHTML = `<strong>${Number(last.accepted_count).toLocaleString('id-ID')}</strong> murid diterima ${last.stat_year}${delta == null ? '' : ` · <span class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}%</span> dibanding ${prev.stat_year}`}`; }
+}
+
 async function schoolOverview(el) {
+  dropCharts();
   const d = (await api('/dashboard')).data.overview || {};
   let unlocked = [];
   try { unlocked = (await api('/admin-workspaces')).data.filter((x) => x.unlocked).map((x) => x.code); } catch { /* status ruang kerja opsional */ }
   const task = (ws, ic, label, value, href, hint) => `<a class="task-card ${value ? 'has-work' : ''}" href="${href}"><span class="task-ic">${icon(ic)}</span><span class="task-body"><span class="task-label">${esc(label)}</span><span class="subtle">${esc(hint)}</span></span><strong class="task-count">${Number(value || 0)}</strong>${unlocked.includes(ws) ? '' : `<span class="task-lock" title="Ruang kerja terkunci">${icon('lock')}</span>`}</a>`;
-  el.innerHTML = `${dashHead(`Halo, ${state.user.full_name}`, 'Pusat kerja Admin Sekolah. Angka di bawah adalah antrean yang menunggu tindak lanjut; klik untuk langsung membuka halaman terkait.')}
-    <div class="kpi-grid mb">${kpi('users', 'Murid', Number(d.students || 0).toLocaleString('id-ID'))}${kpi('graduation-cap', 'Guru aktif', d.teachers || 0)}${kpi('school', 'Kelas aktif', d.classes || 0)}${kpi('file-text', 'Pendaftar SPMB', d.applications || 0, `${d.accepted_applications || 0} diterima`)}</div>
+  const ins = d.insights || {}; const funnel = ins.spmb_funnel || {};
+  const n = (v) => Number(v || 0);
+  const opTotal = n(d.pending_erapor) + n(d.pending_teacher_attendance) + n(d.pending_attendance) + n(d.pending_revisions) + n(d.pending_pkl_visits);
+  const tuTotal = n(d.payroll_attention) + n(d.invoices_overdue) + n(d.maintenance_open) + n(d.loans_overdue) + n(d.letters_disposed) + n(d.letters_approved_unsent) + n(d.meeting_actions_overdue);
+  const spTotal = n(d.pending_applications);
+  const comp = [{ label: 'Operator', value: opTotal, color: cssVar('--g700', '#1D5FA7') }, { label: 'Tata Usaha', value: tuTotal, color: '#b7791f' }, { label: 'Admin SPMB', value: spTotal, color: '#7c3aed' }];
+  const allQ = opTotal + tuTotal + spTotal;
+  const series = attendanceSeries(ins, n(d.teachers));
+  el.innerHTML = `${dashHead(`Halo, ${state.user.full_name}`, `${esc(longDateJakarta())} · pusat kerja Admin Sekolah. Angka antrean menunggu tindak lanjut; klik untuk membuka halaman terkait.`)}
+    <div class="mini-stats mb">
+      ${miniStat('users', 'Murid aktif', activeStudentCount(d, ins).toLocaleString('id-ID'), `${n(d.classes)} kelas aktif${n(d.students) > activeStudentCount(d, ins) ? ` · ${n(d.students) - activeStudentCount(d, ins)} keluar/nonaktif` : ''}`)}
+      ${miniStat('graduation-cap', 'Guru aktif', String(n(d.teachers)), `${n(d.programs)} program keahlian`)}
+      ${miniStat('file-text', 'Pendaftar SPMB', String(n(d.applications)), `${n(d.accepted_applications)} diterima · ${n(d.pending_applications)} diproses`, { extra: meter(n(d.applications) ? (n(d.accepted_applications) / n(d.applications)) * 100 : null, 'ok') })}
+      ${miniStat('inbox', 'Total antrean kerja', String(allQ), allQ ? 'lihat rincian per ruang kerja' : 'tidak ada antrean', { tone: allQ ? 'warn' : 'ok' })}
+    </div>
+    <div class="dash-grid mb">
+      <section class="card viz-card span-4"><div class="card-head"><div><h3>${icon('pie-chart')} Komposisi antrean</h3><p class="subtle">Per ruang kerja</p></div></div><div class="viz-split">${donut(comp, { size: 128, stroke: 15, center: String(allQ), sub: 'antrean', label: 'Komposisi antrean per ruang kerja' })}${legend(comp)}</div></section>
+      <section class="card viz-card span-8"><div class="card-head"><div><h3>${icon('activity')} Tren kehadiran 14 hari</h3><p class="subtle">Guru hadir (presensi harian) dan murid hadir (sesi tervalidasi Operator)</p></div></div><div class="chart-box md"><canvas id="adm-att" role="img" aria-label="Grafik tren kehadiran guru dan murid 14 hari"></canvas></div></section>
+    </div>
     <div class="grid g-3 mb">
       <section class="card"><h3>${icon('briefcase')} Operator</h3><div class="task-list">${task('operator', 'file-check', 'Nilai rapor menunggu verifikasi', d.pending_erapor, '/dashboard/verifikasi-nilai', 'Periksa output lalu ekspor e-Rapor')}${task('operator', 'scan-face', 'Presensi guru menunggu audit selfie', d.pending_teacher_attendance, '/dashboard/verifikasi-presensi-guru', 'Rilis status ke kalender guru')}${task('operator', 'calendar-check', 'Presensi murid menunggu validasi', d.pending_attendance, '/dashboard/persetujuan-absen', 'Validasi kiriman guru per sesi')}${task('operator', 'history', 'Revisi presensi guru', d.pending_revisions, '/dashboard/revisi-presensi', 'Toleransi 7 hari')}${task('operator', 'briefcase-business', 'Kartu kunjungan PKL', d.pending_pkl_visits, '/dashboard/pkl', 'Verifikasi kunjungan guru pembina')}</div></section>
       <section class="card"><h3>${icon('landmark')} Tata Usaha</h3><div class="task-list">${task('tu', 'wallet', 'Draf tarif & periode honor perlu tindakan', d.payroll_attention, '/dashboard/honor', 'Terbitkan tarif atau setujui periode')}${task('tu', 'layout-template', 'Website & Branding', 0, '/dashboard/cms', 'Profil, berita, galeri, identitas sekolah')}${task('tu', 'megaphone', 'Pengumuman sekolah', 0, '/dashboard/cms-announcements', 'Pengumuman umum & khusus login')}${task('tu', 'receipt', 'Tagihan SPP lewat jatuh tempo', d.invoices_overdue, '/dashboard/keuangan', 'Catat pembayaran & tindak lanjuti tunggakan')}${task('tu', 'wrench', 'Laporan kerusakan terbuka', d.maintenance_open, '/dashboard/pemeliharaan', 'Tindak lanjuti laporan guru')}${task('tu', 'arrow-right-left', 'Peminjaman barang terlambat', d.loans_overdue, '/dashboard/inventaris?tab=pinjam', 'Hubungi peminjam')}${task('tu', 'mail', 'Surat perlu diproses TU', (d.letters_disposed || 0) + (d.letters_approved_unsent || 0), '/dashboard/surat', 'Disposisi untuk diarsipkan, surat keluar disetujui/dikembalikan')}${task('tu', 'list-todo', 'Tindak lanjut rapat lewat tenggat', d.meeting_actions_overdue, '/dashboard/rapat', 'Pantau penanggung jawab')}</div></section>
       <section class="card"><h3>${icon('user-plus')} Admin SPMB</h3><div class="task-list">${task('admin_ppdb', 'inbox', 'Pendaftar menunggu tindak lanjut', d.pending_applications, '/dashboard/pengajuan', 'Verifikasi berkas & data')}${task('admin_ppdb', 'award', 'Seleksi & pengumuman', 0, '/dashboard/seleksi', 'Usulan dan publikasi hasil')}</div></section>
     </div>
+    <div class="dash-grid mb">
+      <section class="card viz-card span-6"><div class="card-head"><div><h3>${icon('school')} Murid aktif per program</h3><p class="subtle">Berdasarkan penempatan kelas aktif</p></div></div>${(ins.students_by_program || []).length ? barList(ins.students_by_program) : '<p class="subtle">Belum ada penempatan kelas aktif.</p>'}</section>
+      <section class="card viz-card span-6"><div class="card-head"><div><h3>${icon('filter')} Corong SPMB</h3><p class="subtle">Dari formulir terkirim hingga daftar ulang</p></div></div>${barList([{ label: 'Formulir terkirim', value: n(funnel.submitted) }, { label: 'Berkas lengkap', value: n(funnel.verified) }, { label: 'Diterima', value: n(funnel.accepted) }, { label: 'Daftar ulang selesai', value: n(funnel.reregistered) }], { max: Math.max(1, n(funnel.submitted)) })}</section>
+    </div>
     <div class="notice">${icon('shield-check')}<span>Setiap ruang kerja dilindungi kata sandi terpisah dan terkunci otomatis setelah 30 menit. Ikon gembok menandai ruang kerja yang belum dibuka; Anda tetap dapat mengklik dan membukanya di halaman tujuan.</span></div>`;
   icons();
+  attendanceChart($('#adm-att', el), series);
 }
 
 async function schoolLeaderOverview(el) {
+  dropCharts();
   const d = (await api('/dashboard')).data.overview || {};
-  el.innerHTML = `${dashHead(`Halo, ${state.user.full_name}`, 'Dashboard Kepala Sekolah · pemantauan akademik, kehadiran, keuangan, sarana, pembinaan siswa, surat, dan program kerja. Data operasional bersifat baca-saja; disposisi surat dan persetujuan surat keluar dilakukan di sini.', `<a class="btn btn-primary" href="/dashboard/program-kerja">${icon('list-checks')} Program kerja</a>`)}
-    <div class="kpi-grid mb">${kpi('users', 'Murid terdaftar', Number(d.students || 0).toLocaleString('id-ID'))}${kpi('graduation-cap', 'Guru aktif', d.teachers || 0)}${kpi('school', 'Kelas aktif', d.classes || 0)}${kpi('file-text', 'Pendaftar SPMB', d.applications || 0, `${d.accepted_applications || 0} diterima · ${d.pending_applications || 0} diproses`)}</div>
-    <div class="kpi-grid mb">${kpi('calendar-check', 'Sesi presensi murid (30 hari)', d.attendance_sessions_30d || 0, `${d.attendance_closed_30d || 0} dikirim guru`)}${kpi('file-check', 'Lembar nilai terverifikasi', d.published_reports || 0, `${d.pending_reports || 0} menunggu Operator`)}${kpi('wallet', 'Periode honor dibayar', d.paid_payroll_periods || 0)}${kpi('banknote', 'Akumulasi honor disetujui', `Rp ${Number(d.approved_honor_total || 0).toLocaleString('id-ID')}`)}</div>
-    ${(d.letters_awaiting_disposition || d.letters_awaiting_approval) ? `<div class="notice warn mb">${icon('mail-warning')}<span><strong>${d.letters_awaiting_disposition || 0} surat masuk menunggu disposisi</strong> dan <strong>${d.letters_awaiting_approval || 0} surat keluar menunggu persetujuan</strong>. <a href="/dashboard/surat">Tindak lanjuti sekarang</a>.</span></div>` : ''}
-    <div class="kpi-grid mb">${kpi('receipt', 'Tunggakan SPP/iuran', `Rp ${Number(d.finance_outstanding || 0).toLocaleString('id-ID')}`, 'lihat Monitoring Keuangan', d.finance_outstanding ? 'warn' : '')}${kpi('heart-handshake', 'Pembinaan siswa aktif', d.counseling_active || 0, 'kasus terbuka/dalam pembinaan')}${kpi('wrench', 'Kerusakan belum selesai', d.maintenance_open || 0, 'ditangani TU')}${kpi('mail', 'Surat menunggu Anda', (d.letters_awaiting_disposition || 0) + (d.letters_awaiting_approval || 0), 'disposisi & persetujuan', (d.letters_awaiting_disposition || d.letters_awaiting_approval) ? 'warn' : '')}</div>
-    <div class="grid g-2"><div class="card"><div class="row between"><h3>${icon('file-check')} Progres nilai rapor per kelas</h3></div><div id="leader-erapor"><div class="skeleton"></div></div></div>
-      <div class="card"><h3>${icon('compass')} Akses cepat</h3><div class="quick-links"><a href="/dashboard/kehadiran">${icon('calendar-check')}<span>Kehadiran guru & murid</span></a><a href="/dashboard/rekap-absensi">${icon('calendar-range')}<span>Rekap absensi bulanan</span></a><a href="/dashboard/buku-induk">${icon('book-user')}<span>Buku induk murid</span></a><a href="/dashboard/program-kerja">${icon('list-checks')}<span>Program kerja & realisasi</span></a><a href="/dashboard/monitoring-akademik">${icon('gauge')}<span>Monitoring akademik</span></a><a href="/dashboard/keuangan">${icon('wallet')}<span>Monitoring keuangan</span></a><a href="/dashboard/surat">${icon('mail')}<span>Surat & disposisi</span></a><a href="/dashboard/pembinaan">${icon('heart-handshake')}<span>Pembinaan siswa</span></a></div></div></div>`;
-  await erapor.leaderEraporWidget($('#leader-erapor', el));
+  const ins = d.insights || {};
+  const teachers = Number(d.teachers || 0);
+  const series = attendanceSeries(ins, teachers);
+  const teacherTodayPct = teachers ? (series.teacherToday / teachers) * 100 : null;
+  const studentPct = series.studentAgg.n ? (series.studentAgg.p / series.studentAgg.n) * 100 : null;
+  const funnel = ins.spmb_funnel || {};
+  const activeStudents = activeStudentCount(d, ins); const leftStudents = Math.max(0, Number(d.students || 0) - activeStudents);
+  const lettersWaiting = Number(d.letters_awaiting_disposition || 0) + Number(d.letters_awaiting_approval || 0);
+  const metric = (ic, label, value, hint, href, extra = '') => `<a class="exec-metric" href="${href}"><span>${icon(ic)} ${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(hint)}</small>${extra}</a>`;
+  const alerts = [
+    lettersWaiting ? ['mail-warning', 'Surat menunggu keputusan Anda', `${d.letters_awaiting_disposition || 0} disposisi · ${d.letters_awaiting_approval || 0} persetujuan surat keluar`, lettersWaiting, '/dashboard/surat', 'bad'] : null,
+    d.pending_reports ? ['file-check', 'Nilai rapor menunggu verifikasi Operator', 'pantau progres per kelas', d.pending_reports, '/dashboard/monitoring-akademik', 'warn'] : null,
+    d.invoices_overdue ? ['receipt', 'Tagihan lewat jatuh tempo', `tunggakan ${rpShort(d.finance_outstanding)}`, d.invoices_overdue, '/dashboard/keuangan', 'warn'] : null,
+    d.counseling_active ? ['heart-handshake', 'Kasus pembinaan siswa aktif', 'terbuka / dalam pembinaan', d.counseling_active, '/dashboard/pembinaan', 'warn'] : null,
+    d.maintenance_open ? ['wrench', 'Kerusakan sarana belum selesai', 'ditangani Tata Usaha', d.maintenance_open, '/dashboard/sarpras', ''] : null,
+    d.pending_applications ? ['user-plus', 'Pendaftar SPMB sedang diproses', 'verifikasi berkas & seleksi', d.pending_applications, '/dashboard/monitoring-akademik', ''] : null,
+  ].filter(Boolean);
+  const grade = (ins.students_by_grade || []).map((g, i) => ({ label: `Kelas ${g.label}`, value: g.value, color: [cssVar('--g700', '#1D5FA7'), '#0f8a6a', '#b7791f', '#7c3aed'][i % 4] }));
+  el.innerHTML = `<section class="exec-hero mb" data-testid="leader-hero">
+      <div class="exec-top"><div><span class="exec-kicker">Dashboard Kepala Sekolah</span><h1 data-testid="dashboard-title">Halo, ${esc(state.user.full_name)}</h1><p>Ringkasan eksekutif kehadiran, akademik, keuangan, SPMB, dan program kerja. Data operasional bersifat baca-saja; disposisi dan persetujuan surat dilakukan di menu Surat & Disposisi.</p></div><span class="exec-date">${icon('calendar-days')} ${esc(longDateJakarta())}</span></div>
+      <div class="exec-metrics">
+        ${metric('users', 'Murid aktif', activeStudents.toLocaleString('id-ID'), `${d.classes || 0} kelas aktif · ${teachers} guru${leftStudents ? ` · ${leftStudents} keluar/nonaktif` : ''}`, '/dashboard/buku-induk')}
+        ${metric('user-check', 'Guru hadir hari ini', pctText(teacherTodayPct, 0), `${series.teacherToday} dari ${teachers} guru${series.teacherTodayLate ? ` · ${series.teacherTodayLate} terlambat` : ''}`, '/dashboard/kehadiran', sparkline(series.teacherPct.map((v) => v ?? 0), { w: 140, h: 30, label: 'Tren kehadiran guru 14 hari' }))}
+        ${metric('calendar-check', 'Kehadiran murid · 14 hari', pctText(studentPct, 0), `${series.studentAgg.p} dari ${series.studentAgg.n} catatan tervalidasi`, '/dashboard/kehadiran', sparkline(series.studentPct.map((v) => v ?? 0), { w: 140, h: 30, label: 'Tren kehadiran murid 14 hari' }))}
+        ${metric('wallet', 'Tunggakan SPP / iuran', rpShort(d.finance_outstanding), `${d.invoices_overdue || 0} tagihan lewat jatuh tempo`, '/dashboard/keuangan')}
+      </div>
+    </section>
+    <div class="dash-grid">
+      <section class="card viz-card span-8"><div class="card-head"><div><h3>${icon('activity')} Tren kehadiran 14 hari</h3><p class="subtle">Persentase guru hadir (presensi harian) dan murid hadir (sesi tervalidasi Operator). Hari tanpa kegiatan tercatat tidak digambar; hari sekolah tanpa presensi guru dihitung 0%.</p></div><a class="btn btn-ghost btn-sm" href="/dashboard/kehadiran">Detail ${icon('arrow-right')}</a></div><div class="chart-box md"><canvas id="ks-att" aria-label="Grafik tren kehadiran guru dan murid 14 hari terakhir" role="img"></canvas></div></section>
+      <section class="card viz-card span-4"><div class="card-head"><div><h3>${icon('bell-ring')} Perlu perhatian</h3><p class="subtle">Diurutkan menurut urgensi</p></div></div>${alerts.length ? `<ul class="alert-list">${alerts.map(([ic, t, h, n, href, tone]) => `<li class="${tone ? `is-${tone}` : ''}"><a href="${href}"><span class="al-ic">${icon(ic)}</span><span><strong>${esc(t)}</strong><small>${esc(h)}</small></span><b>${Number(n).toLocaleString('id-ID')}</b></a></li>`).join('')}</ul>` : `<div class="rs-free">${icon('check-circle-2')}<strong>Semua terkendali</strong><span>Tidak ada antrean yang menunggu keputusan Anda.</span></div>`}</section>
+      <section class="card viz-card span-12"><div class="card-head"><div><h3>${icon('target')} Indikator kinerja sekolah</h3><p class="subtle">Capaian terhadap target masing-masing indikator</p></div></div><div class="ring-grid">
+        ${ringCard('Nilai rapor terverifikasi', Number(d.published_reports || 0), Number(d.report_packages || 0), `${d.published_reports || 0} dari ${d.report_packages || 0} lembar nilai`, '/dashboard/monitoring-akademik')}
+        ${ringCard('Presensi murid dikirim guru', Number(d.attendance_closed_30d || 0), Number(d.attendance_sessions_30d || 0), `${d.attendance_closed_30d || 0} dari ${d.attendance_sessions_30d || 0} sesi (30 hari)`, '/dashboard/kehadiran', '#15834a')}
+        ${ringCard('Program kerja terealisasi', Number(d.program_items_done || 0), Number(d.program_items || 0), `${d.program_items_done || 0} dari ${d.program_items || 0} program`, '/dashboard/program-kerja', '#b7791f')}
+        ${ringCard('Pendaftar SPMB diterima', Number(funnel.accepted || 0), Number(funnel.submitted || 0), `${funnel.accepted || 0} dari ${funnel.submitted || 0} pendaftar`, '/dashboard/monitoring-akademik', '#7c3aed')}
+      </div></section>
+      <section class="card viz-card span-6"><div class="card-head"><div><h3>${icon('pie-chart')} Sebaran murid aktif</h3><p class="subtle">Per tingkat dan program keahlian</p></div></div>
+        ${grade.length ? `<div class="viz-split">${donut(grade, { size: 132, stroke: 16, center: grade.reduce((n, g) => n + g.value, 0).toLocaleString('id-ID'), sub: 'murid', label: 'Murid per tingkat' })}${legend(grade)}</div>` : '<p class="subtle">Belum ada penempatan kelas aktif.</p>'}
+        ${(ins.students_by_program || []).length ? barList(ins.students_by_program.map((p) => ({ label: p.label, value: p.value }))) : ''}</section>
+      <section class="card viz-card span-6"><div class="card-head"><div><h3>${icon('user-plus')} SPMB</h3><p class="subtle" id="ks-spmb-sum">Murid diterima per tahun</p></div><a class="btn btn-ghost btn-sm" href="/spmb">Lihat publik ${icon('arrow-right')}</a></div><div class="chart-box md"><canvas id="ks-spmb" aria-label="Grafik murid diterima SPMB per tahun" role="img"></canvas></div>
+        <p class="viz-note">Grafik: murid diterima per tahun (diisi Tata Usaha). Di bawah: pendaftaran online melalui portal SPMB periode berjalan.</p>
+        ${barList([{ label: 'Pendaftar mengirim formulir', value: funnel.submitted || 0 }, { label: 'Berkas lengkap / terverifikasi', value: funnel.verified || 0 }, { label: 'Diterima', value: funnel.accepted || 0 }, { label: 'Daftar ulang selesai', value: funnel.reregistered || 0 }], { max: Math.max(1, funnel.submitted || 0) })}</section>
+      <section class="card viz-card span-7"><div class="card-head"><div><h3>${icon('file-check')} Progres nilai rapor per kelas</h3><p class="subtle">Mapel terverifikasi / total mapel · rata-rata nilai</p></div></div><div id="leader-erapor"><div class="skeleton"></div></div></section>
+      <section class="card viz-card span-5"><div class="card-head"><div><h3>${icon('banknote')} Penerimaan pembayaran</h3><p class="subtle">Bulan ini ${esc(rpFull(ins.finance_collected_month))} · tunggakan ${esc(rpFull(d.finance_outstanding))}</p></div><a class="btn btn-ghost btn-sm" href="/dashboard/keuangan">Detail ${icon('arrow-right')}</a></div><div class="chart-box md"><canvas id="ks-fin" aria-label="Grafik penerimaan pembayaran 6 bulan" role="img"></canvas></div></section>
+      <section class="card span-12"><h3>${icon('compass')} Akses cepat</h3><div class="quick-links"><a href="/dashboard/kehadiran">${icon('calendar-check')}<span>Kehadiran guru & murid</span></a><a href="/dashboard/rekap-absensi">${icon('calendar-range')}<span>Rekap absensi bulanan</span></a><a href="/dashboard/buku-induk">${icon('book-user')}<span>Buku induk murid</span></a><a href="/dashboard/program-kerja">${icon('list-checks')}<span>Program kerja & realisasi</span></a><a href="/dashboard/monitoring-akademik">${icon('gauge')}<span>Monitoring akademik</span></a><a href="/dashboard/keuangan">${icon('wallet')}<span>Monitoring keuangan</span></a><a href="/dashboard/surat">${icon('mail')}<span>Surat & disposisi</span></a><a href="/dashboard/slip-gaji">${icon('receipt')}<span>Gaji & slip gaji</span></a></div></section>
+    </div>`;
+  icons();
+  attendanceChart($('#ks-att', el), series);
+  financeChart($('#ks-fin', el), ins);
+  await Promise.all([spmbYearChart($('#ks-spmb', el), $('#ks-spmb-sum', el)), erapor.leaderEraporWidget($('#leader-erapor', el))]);
   icons();
 }
 
 async function teacherOverview(el) {
-  const d = (await api('/dashboard')).data.overview || {};
-  let schedule = []; let scheduleError = '';
-  try { schedule = (await api('/academics/teacher/today')).data; } catch (err) { scheduleError = err.status === 404 ? 'Akun guru belum ditautkan ke data guru aktif.' : err.message; }
+  const [ov, todayRes, weekRes] = await Promise.all([
+    api('/dashboard').then((r) => r.data.overview || {}),
+    api('/academics/teacher/today').then((r) => ({ data: r.data })).catch((err) => ({ data: [], error: err.status === 404 ? 'Akun guru belum ditautkan ke data guru aktif.' : err.message })),
+    api('/academics/teacher/week').then((r) => r.data).catch(() => null),
+  ]);
+  const d = ov; const schedule = todayRes.data || []; const scheduleError = todayRes.error || '';
   const daily = d.daily_today || null;
+  const hm = (t) => String(t || '').slice(0, 5);
+  const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+  const ongoing = schedule.find((x) => hm(x.starts_at) <= now && hm(x.ends_at) > now);
+  const next = ongoing || schedule.find((x) => hm(x.starts_at) > now);
   const todo = [
     d.erapor_returned ? ['undo-2', `${d.erapor_returned} lembar nilai dikembalikan Operator`, '/dashboard/nilai', 'bad'] : null,
     d.pending_student_revisions ? ['history', `${d.pending_student_revisions} pengajuan revisi presensi murid`, '/dashboard/revisi-presensi', 'warn'] : null,
@@ -271,23 +465,67 @@ async function teacherOverview(el) {
     schedule.some((x) => !x.confirmed && !x.closed_at) ? ['clipboard-check', 'Presensi murid hari ini belum dikirim', '/dashboard/absensi', 'warn'] : null,
     schedule.length && !daily ? ['scan-face', 'Anda belum presensi masuk hari ini', '/dashboard/checkin', 'warn'] : null,
   ].filter(Boolean);
-  // Status presensi harian guru (masuk -> foto kegiatan -> keluar) dan honor bulan berjalan.
   const dailyLabel = !daily ? 'Belum presensi' : daily.source === 'operator' && !daily.check_in_at ? ({ permission: 'Izin', sick: 'Sakit', duty: 'Dinas luar', absent: 'Tidak hadir' }[daily.status] || 'Dikoreksi Operator')
     : `${daily.status === 'late' ? `Terlambat ${daily.late_minutes || 0} mnt` : 'Tepat waktu'} · ${String(daily.check_in_at || '').slice(11, 16)}`;
   const dailyHint = !daily ? 'presensi masuk dengan verifikasi wajah' : daily.check_out_at ? `keluar ${String(daily.check_out_at).slice(11, 16)} WIB` : 'belum presensi keluar';
   const presenceCta = !daily ? `${icon('scan-face')} Presensi masuk` : !daily.check_out_at && ['present', 'late'].includes(daily.status) ? `${icon('camera')} Foto kegiatan & presensi keluar` : `${icon('calendar-days')} Kalender presensi`;
-  const honorMonth = `Rp${Math.round(Number(d.honor_month_amount || 0)).toLocaleString('id-ID')}`;
-  el.innerHTML = `${dashHead(`Halo, ${state.user.full_name}`, 'Ringkasan mengajar hari ini, status nilai rapor, presensi, dan PKL.', `<a class="btn btn-primary" href="/dashboard/checkin">${presenceCta}</a>`)}
+  const honorMonth = `Rp ${Math.round(Number(d.honor_month_amount || 0)).toLocaleString('id-ID')}`;
+  const er = [['Terverifikasi', d.erapor_verified, 'var(--st-present)'], ['Menunggu Operator', d.erapor_submitted, 'var(--st-permission)'], ['Draf', d.erapor_draft, 'var(--st-pending)'], ['Dikembalikan', d.erapor_returned, 'var(--st-absent)']].map(([label, value, color]) => ({ label, value: Number(value || 0), color }));
+  const erTotal = er.reduce((n, x) => n + x.value, 0);
+  const erPct = erTotal ? (Number(d.erapor_verified || 0) / erTotal) * 100 : null;
+  const pres = [{ label: 'Disetujui (30 hari)', value: Number(d.presensi_approved_30d || 0), color: 'var(--st-present)' }, { label: 'Menunggu audit', value: Number(d.presensi_pending || 0), color: 'var(--st-sick)' }, { label: 'Ditolak (30 hari)', value: Number(d.presensi_returned_30d || 0), color: 'var(--st-absent)' }];
+  const lessons = (weekRes?.lessons || []).map((l) => ({ ...l, title: l.subject_name, subtitle: l.class_name }));
+  const weeklyJp = lessons.length;
+  el.innerHTML = `${dashHead(`Halo, ${state.user.full_name}`, `${esc(longDateJakarta())} · ringkasan mengajar, presensi, nilai rapor, dan honor.`, `<a class="btn btn-primary" href="/dashboard/checkin">${presenceCta}</a>`)}
     ${d.linked === false || scheduleError ? `<div class="notice warn mb">${icon('alert-triangle')}<span>${esc(scheduleError || 'Akun ini belum terhubung dengan data guru aktif. Hubungi Admin Sekolah.')}</span></div>` : ''}
-    <div class="kpi-grid mb">${kpi('book-open', 'Penugasan mengajar', d.assignments || 0)}${kpi('file-check', 'Nilai rapor terverifikasi', d.erapor_verified || 0, `${d.erapor_submitted || 0} menunggu Operator`, 'ok')}${kpi('scan-face', 'Presensi hari ini', dailyLabel, dailyHint, daily ? (daily.status === 'late' ? 'warn' : 'ok') : '')}${kpi('wallet', 'Honor bulan ini', honorMonth, `${Number(d.honor_month_jp || 0).toLocaleString('id-ID')} JP dibayar${d.honor_month_late_days ? ` · ${d.honor_month_late_days} hari terlambat` : ''}${d.honor_month_provisional_days ? ` · ${d.honor_month_provisional_days} hari sementara` : ''}`)}${kpi('briefcase-business', 'Murid PKL bimbingan', d.pkl_active || 0)}</div>
+    <div class="mini-stats mb" data-testid="teacher-stats">
+      ${miniStat('scan-face', 'Presensi hari ini', dailyLabel, dailyHint, { tone: daily ? (daily.status === 'late' ? 'warn' : ['present'].includes(daily.status) ? 'ok' : '') : 'warn', href: '/dashboard/checkin' })}
+      ${miniStat(ongoing ? 'radio' : 'clock', ongoing ? 'Sedang mengajar' : 'Mengajar berikutnya', next ? `${hm(next.starts_at)} · ${next.subject_name}` : schedule.length ? 'Selesai hari ini' : 'Tidak ada jadwal', next ? `${next.class_name} · Ruang ${next.room || '—'}` : `${schedule.length} sesi hari ini · ${weeklyJp} sesi/pekan`, { href: '/dashboard/absensi' })}
+      ${miniStat('file-check', 'Nilai rapor terverifikasi', `${Number(d.erapor_verified || 0)}/${erTotal}`, erTotal ? `${Number(d.erapor_submitted || 0)} menunggu Operator` : 'belum ada lembar nilai', { tone: d.erapor_returned ? 'bad' : erTotal && erPct === 100 ? 'ok' : '', extra: meter(erPct, d.erapor_returned ? 'bad' : 'ok'), href: '/dashboard/nilai' })}
+      ${miniStat('wallet', 'Honor bulan ini', honorMonth, `${Number(d.honor_month_jp || 0).toLocaleString('id-ID')} JP dibayar${d.honor_month_late_days ? ` · ${d.honor_month_late_days} hari terlambat` : ''}${d.honor_month_provisional_days ? ` · ${d.honor_month_provisional_days} hari sementara` : ''}`, { href: '/dashboard/honor' })}
+      ${miniStat('briefcase-business', 'Murid PKL bimbingan', String(d.pkl_active || 0), d.homeroom_classes ? `wali kelas ${d.homeroom_classes} kelas` : 'kunjungan & kartu PKL', { href: '/dashboard/pkl' })}
+    </div>
     ${todo.length ? `<div class="card mb"><h3>${icon('list-todo')} Perlu tindakan</h3><div class="task-list">${todo.map(([ic, t, h, tone]) => `<a class="task-card has-work tone-${tone}" href="${h}"><span class="task-ic">${icon(ic)}</span><span class="task-body"><span class="task-label">${esc(t)}</span></span>${icon('chevron-right')}</a>`).join('')}</div></div>` : ''}
-    <div class="card mb"><div class="row between"><h3>${icon('calendar-days')} Jadwal mengajar hari ini</h3><a class="btn btn-outline btn-sm" href="/dashboard/absensi">Kelola presensi murid</a></div>
-    ${schedule.length ? `<div class="timeline-day">${schedule.map((x) => `<div class="lesson ${x.confirmed ? 'is-done' : ''}"><span class="lesson-time mono">${esc(String(x.starts_at).slice(0, 5))}<br>${esc(String(x.ends_at).slice(0, 5))}</span><div class="lesson-body"><strong>${esc(x.subject_name)}</strong><span class="subtle">${esc(x.class_name)} · Ruang ${esc(x.room || '—')} · ${x.marked_count}/${x.student_count} murid ditandai</span></div>${x.confirmed ? chip('Tervalidasi', 'ok', 'check') : x.returned ? chip('Dikembalikan', 'bad') : x.closed_at ? chip('Menunggu Operator', 'warn') : `<button class="btn btn-primary btn-sm" data-start-session="${Number(x.schedule_id)}">${x.session_id ? 'Lanjutkan' : 'Mulai presensi'}</button>`}</div>`).join('')}</div>` : empty('Tidak ada jadwal mengajar hari ini, atau roster belum diterbitkan Operator.', 'calendar-off')}</div>`;
+    <div class="dash-grid">
+      <section class="card viz-card span-7"><div class="card-head"><div><h3>${icon('calendar-days')} Jadwal mengajar hari ini</h3><p class="subtle">Mulai presensi murid langsung dari daftar ini.</p></div><a class="btn btn-outline btn-sm" href="/dashboard/absensi">Kelola presensi murid</a></div>
+        ${schedule.length ? `<div class="timeline-day">${schedule.map((x) => `<div class="lesson ${x.confirmed ? 'is-done' : ''}"><span class="lesson-time mono">${esc(hm(x.starts_at))}<br>${esc(hm(x.ends_at))}</span><div class="lesson-body"><strong>${esc(x.subject_name)}</strong><span class="subtle">${esc(x.class_name)} · Ruang ${esc(x.room || '—')} · ${x.marked_count}/${x.student_count} murid ditandai</span></div>${x.confirmed ? chip('Tervalidasi', 'ok', 'check') : x.returned ? chip('Dikembalikan', 'bad') : x.closed_at ? chip('Menunggu Operator', 'warn') : `<button class="btn btn-primary btn-sm" data-start-session="${Number(x.schedule_id)}">${x.session_id ? 'Lanjutkan' : 'Mulai presensi'}</button>`}</div>`).join('')}</div>` : empty('Tidak ada jadwal mengajar hari ini, atau roster belum diterbitkan Operator.', 'calendar-off')}
+      </section>
+      <section class="card viz-card span-5"><div class="card-head"><div><h3>${icon('pie-chart')} Status pekerjaan</h3><p class="subtle">Nilai rapor & audit presensi guru</p></div></div>
+        <div class="viz-split">${donut(er, { size: 128, stroke: 15, center: pctText(erPct, 0), sub: 'terverifikasi', label: 'Status lembar nilai rapor' })}${legend(er)}</div>
+        <div><div class="row between"><strong class="small">Presensi mengajar (30 hari)</strong><span class="subtle">${pres.reduce((n, x) => n + x.value, 0)} sesi</span></div>${stackBar(pres, 'Status audit presensi mengajar')}${legend(pres)}</div>
+      </section>
+      <section class="card span-12" id="teacher-roster" data-testid="teacher-roster"></section>
+    </div>`;
+  rosterWidget($('#teacher-roster', el), lessons, { todayDow: weekRes?.today_dow, nowHm: weekRes?.now_hm, title: 'Roster mengajar pekan ini', subtitleLabel: 'Kelas', emptyText: 'Belum ada jadwal mengajar pada roster yang diterbitkan Operator.' });
   el.querySelectorAll('[data-start-session]').forEach((button) => {
     button.onclick = () => withLoading(button, async () => {
       try { const opened = await api('/academics/sessions/start', { method: 'POST', body: { schedule_id: Number(button.dataset.startSession) } }); await openAttendanceSession(el, opened.data.id); } catch (err) { toast(err.message, 'error'); }
     });
   });
+  icons();
+}
+
+// Halaman roster penuh (guru: per kelas yang diajar; murid: per mata pelajaran kelasnya).
+async function teacherRosterPage(el) {
+  const w = (await api('/academics/teacher/week')).data;
+  const lessons = (w.lessons || []).map((l) => ({ ...l, title: l.subject_name, subtitle: l.class_name }));
+  const perClass = new Map();
+  lessons.forEach((l) => { const k = `${l.class_name} · ${l.subject_name}`; const g = perClass.get(k) || { cls: l.class_name, subject: l.subject_name, n: 0, minutes: 0, students: l.student_count, rooms: new Set() }; g.n += 1; g.minutes += (Number(l.ends_at.slice(0, 2)) * 60 + Number(l.ends_at.slice(3))) - (Number(l.starts_at.slice(0, 2)) * 60 + Number(l.starts_at.slice(3))); if (l.room) g.rooms.add(l.room); perClass.set(k, g); });
+  el.innerHTML = `${pageHead('Roster Mengajar', `Jadwal resmi dari roster yang diterbitkan Operator${w.roster ? ` · versi ${esc(w.roster.version_no)} · ${esc(w.roster.academic_year)}${w.roster.published_at ? ` · terbit ${esc(fmtDate(w.roster.published_at))}` : ''}` : ''}. Klik blok pada tampilan sepekan untuk melihat rincian hari itu.`, `<a class="btn btn-outline" href="/dashboard/absensi">${icon('clipboard-check')} Presensi murid</a>`, 'Guru')}
+    <section class="card mb" id="roster-host"></section>
+    ${perClass.size ? `<section class="card"><h3>${icon('table-2')} Beban mengajar per kelas</h3><div class="table-wrap"><table class="data compact"><thead><tr><th>Kelas</th><th>Mata pelajaran</th><th class="num">Sesi/pekan</th><th class="num">Menit/pekan</th><th class="num">Murid</th><th>Ruang</th></tr></thead><tbody>${[...perClass.values()].sort((a, b) => a.cls.localeCompare(b.cls, 'id')).map((g) => `<tr><td><strong>${esc(g.cls)}</strong></td><td>${esc(g.subject)}</td><td class="num">${g.n}</td><td class="num">${g.minutes}</td><td class="num">${g.students}</td><td>${esc([...g.rooms].join(', ') || '—')}</td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
+  $('#roster-host', el).dataset.view = 'week';
+  rosterWidget($('#roster-host', el), lessons, { todayDow: w.today_dow, nowHm: w.now_hm, title: 'Roster mengajar', subtitleLabel: 'Kelas', emptyText: 'Belum ada jadwal mengajar pada roster yang diterbitkan Operator.' });
+  icons();
+}
+async function studentRosterPage(el) {
+  const att = (await api('/academics/me/attendance-subjects')).data;
+  const subjects = att.subjects || [];
+  const lessons = subjects.flatMap((sb) => (sb.schedules || []).map((x) => ({ day: Number(x.day_of_week), starts_at: x.starts_at, ends_at: x.ends_at, title: sb.subject_name, subtitle: sb.teacher_name, room: x.room })));
+  el.innerHTML = `${pageHead(`Roster Kelas${att.enrollment ? ` ${att.enrollment.class_name}` : ''}`, `Jadwal resmi dari roster yang diterbitkan Operator${att.enrollment ? ` · tahun ajaran ${esc(att.enrollment.academic_year)}` : ''}. Pilih hari untuk melihat guru pengajar, jam, dan ruang.`, `<a class="btn btn-outline" href="/dashboard/presensi-saya">${icon('calendar-check')} Presensi per mapel</a>`, 'Murid')}
+    <section class="card mb" id="roster-host"></section>
+    ${subjects.length ? `<section class="card"><h3>${icon('users-round')} Guru pengajar</h3><div class="table-wrap"><table class="data compact"><thead><tr><th>Mata pelajaran</th><th>Guru</th><th class="num">Sesi/pekan</th><th>Hari</th><th>Ruang</th></tr></thead><tbody>${subjects.map((sb) => `<tr><td><strong>${esc(sb.subject_name)}</strong><div class="subtle">${esc(sb.subject_code || '')}</div></td><td>${esc(sb.teacher_name)}</td><td class="num">${(sb.schedules || []).length}</td><td>${esc([...new Set((sb.schedules || []).map((x) => DAY_LONG[Number(x.day_of_week) - 1]))].join(', ') || '—')}</td><td>${esc([...new Set((sb.schedules || []).map((x) => x.room).filter(Boolean))].join(', ') || '—')}</td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
+  rosterWidget($('#roster-host', el), lessons, { title: 'Roster kelas', subtitleLabel: 'Guru', emptyText: att.enrollment ? 'Roster kelas belum diterbitkan Operator.' : 'Roster tampil setelah Anda ditempatkan di kelas.' });
   icons();
 }
 

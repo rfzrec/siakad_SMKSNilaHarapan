@@ -126,19 +126,28 @@ document.addEventListener('pointermove', (e) => {
 }, { passive: true });
 
 // ---------- Paralaks halus (hanya di area hero) ----------
+// Utama: animasi berbasis gulir CSS (animation-timeline) yang berjalan di thread compositor, sehingga gambar
+// latar tidak "patah" atau tertinggal satu frame saat digulir cepat. Cadangan untuk browser lama: rAF dengan
+// translate3d yang dibatasi pada area hero.
+const cssScrollTimeline = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()');
 const parallaxEls = new Set(); let pxRaf = 0;
 function updateParallax() {
   pxRaf = 0;
-  const y = window.scrollY;
+  const y = window.scrollY; const limit = window.innerHeight * 1.2;
   for (const el of parallaxEls) {
     if (!el.isConnected) { parallaxEls.delete(el); continue; }
-    if (y > window.innerHeight * 1.6) continue;
-    el.style.transform = `translate3d(0, ${(y * (Number(el.dataset.parallax) || 0)).toFixed(1)}px, 0)`;
+    const v = Math.min(y, limit) * (Number(el.dataset.parallax) || 0);
+    if (el._px === v) continue;
+    el._px = v;
+    el.style.transform = `translate3d(0, ${v.toFixed(1)}px, 0)`;
   }
 }
 function bindParallax(scope) {
   if (reduced()) return;
-  scope.querySelectorAll('[data-parallax]').forEach((el) => parallaxEls.add(el));
+  scope.querySelectorAll('[data-parallax]').forEach((el) => {
+    el.style.setProperty('--pf', String(Number(el.dataset.parallax) || 0));
+    if (cssScrollTimeline) el.classList.add('px-css'); else parallaxEls.add(el);
+  });
   if (parallaxEls.size) updateParallax();
 }
 window.addEventListener('scroll', () => { if (parallaxEls.size && !pxRaf) pxRaf = requestAnimationFrame(updateParallax); }, { passive: true });

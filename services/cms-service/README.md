@@ -9,11 +9,11 @@ Konten website sekolah: branding, profil, program keahlian, fasilitas, galeri, p
 | Prefix API (gateway) | `/api/public`, `/api/cms` |
 | Kode bersama | `#core/*` (platform) |
 | Layanan eksternal | — |
-| Tabel milik (penulis utama) | 11 tabel |
+| Tabel milik (penulis utama) | 12 tabel |
 
 <details><summary>Daftar tabel milik layanan ini</summary>
 
-`announcements`, `news_articles`, `school_achievements`, `school_branding`, `school_events`, `school_extracurriculars`, `school_facilities`, `school_gallery`, `school_profiles`, `school_programs`, `school_staff_profiles`
+`announcements`, `news_articles`, `school_achievements`, `school_branding`, `school_events`, `school_extracurriculars`, `school_facilities`, `school_gallery`, `school_profiles`, `school_programs`, `school_staff_profiles`, `spmb_yearly_stats`
 
 </details>
 

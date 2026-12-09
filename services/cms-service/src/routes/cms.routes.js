@@ -173,6 +173,55 @@ cms.post('/uploads', requirePerm('cms.manage', 'announcements.manage'), asyncHan
   res.status(201).json({ data: { path: `/uploads/${name}` } });
 }));
 
+// ---------------------------------------------------------------------
+// Statistik SPMB per tahun (grafik Beranda SPMB). Dikelola TU; tahun baru cukup ditambah satu baris.
+// ---------------------------------------------------------------------
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD');
+const spmbStatSchema = z.object({
+  stat_year: z.coerce.number().int().min(2000, 'Tahun minimal 2000').max(2100, 'Tahun maksimal 2100'),
+  accepted_count: z.coerce.number().int().min(0, 'Jumlah diterima tidak boleh negatif').max(100000),
+  applicant_count: z.union([z.coerce.number().int().min(0).max(100000), z.literal(''), z.null()]).optional().transform((v) => (v === '' || v == null ? null : v)),
+  opens_on: ymd, closes_on: ymd,
+  opens_precision: z.enum(['day', 'month']).optional().default('day'),
+  notes: z.string().trim().max(255).optional().default(''),
+}).superRefine((v, ctx) => {
+  if (v.closes_on < v.opens_on) ctx.addIssue({ code: 'custom', path: ['closes_on'], message: 'Tanggal selesai tidak boleh sebelum tanggal mulai.' });
+  if (v.applicant_count != null && v.applicant_count < v.accepted_count) ctx.addIssue({ code: 'custom', path: ['applicant_count'], message: 'Jumlah pendaftar tidak boleh lebih kecil dari jumlah diterima.' });
+});
+const STAT_COLS = "id, stat_year, accepted_count, applicant_count, DATE_FORMAT(opens_on,'%Y-%m-%d') AS opens_on, opens_precision, DATE_FORMAT(closes_on,'%Y-%m-%d') AS closes_on, notes, updated_at";
+publicRouter.get('/spmb-stats', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=120');
+  res.json({ data: await query(`SELECT ${STAT_COLS} FROM spmb_yearly_stats ORDER BY stat_year`) });
+}));
+cms.get('/spmb-stats', requirePerm('cms.manage'), asyncHandler(async (req, res) => {
+  res.json({ data: await query(`SELECT ${STAT_COLS} FROM spmb_yearly_stats ORDER BY stat_year DESC`) });
+}));
+const duplicateYear = (err) => { if (err && err.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'Data untuk tahun tersebut sudah ada. Ubah baris yang ada.', 'SPMB_STAT_DUPLICATE', [{ field: 'stat_year', message: 'Tahun sudah terdaftar.' }]); throw err; };
+cms.post('/spmb-stats', requirePerm('cms.manage'), validate(spmbStatSchema), asyncHandler(async (req, res) => {
+  const v = req.valid;
+  const r = await query(`INSERT INTO spmb_yearly_stats (stat_year, accepted_count, applicant_count, opens_on, opens_precision, closes_on, notes, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,?)`,
+    [v.stat_year, v.accepted_count, v.applicant_count, v.opens_on, v.opens_precision, v.closes_on, v.notes || null, req.user.id, req.user.id]).catch(duplicateYear);
+  await audit(req, 'cms.spmb_stat_created', 'spmb_yearly_stats', r.insertId, { stat_year: v.stat_year, accepted_count: v.accepted_count });
+  res.status(201).json({ data: { id: r.insertId }, message: `Statistik SPMB ${v.stat_year} ditambahkan.` });
+}));
+cms.put('/spmb-stats/:id(\\d+)', requirePerm('cms.manage'), validate(spmbStatSchema), asyncHandler(async (req, res) => {
+  const v = req.valid; const id = Number(req.params.id);
+  const before = await one('SELECT stat_year, accepted_count, applicant_count FROM spmb_yearly_stats WHERE id=?', [id]);
+  if (!before) throw new HttpError(404, 'Data statistik tidak ditemukan.', 'NOT_FOUND');
+  await query('UPDATE spmb_yearly_stats SET stat_year=?, accepted_count=?, applicant_count=?, opens_on=?, opens_precision=?, closes_on=?, notes=?, updated_by=? WHERE id=?',
+    [v.stat_year, v.accepted_count, v.applicant_count, v.opens_on, v.opens_precision, v.closes_on, v.notes || null, req.user.id, id]).catch(duplicateYear);
+  await audit(req, 'cms.spmb_stat_updated', 'spmb_yearly_stats', id, { before, after: { stat_year: v.stat_year, accepted_count: v.accepted_count, applicant_count: v.applicant_count } });
+  res.json({ message: `Statistik SPMB ${v.stat_year} diperbarui.` });
+}));
+cms.delete('/spmb-stats/:id(\\d+)', requirePerm('cms.manage'), asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const row = await one('SELECT stat_year, accepted_count FROM spmb_yearly_stats WHERE id=?', [id]);
+  if (!row) throw new HttpError(404, 'Data statistik tidak ditemukan.', 'NOT_FOUND');
+  await query('DELETE FROM spmb_yearly_stats WHERE id=?', [id]);
+  await audit(req, 'cms.spmb_stat_deleted', 'spmb_yearly_stats', id, row);
+  res.json({ message: `Statistik SPMB ${row.stat_year} dihapus.` });
+}));
+
 const permFor = (req, res, next) => {
   try { requirePerm(collection(req.params.collection).perm)(req, res, next); } catch (e) { next(e); }
 };
